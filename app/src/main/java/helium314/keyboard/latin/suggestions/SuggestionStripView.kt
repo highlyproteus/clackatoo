@@ -153,10 +153,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         // but better not change it or people will complain
         val toolbarHeight = min(toolbarExpandKey.layoutParams.height, resources.getDimension(R.dimen.config_suggestions_strip_height).toInt())
         toolbarExpandKey.layoutParams.height = toolbarHeight
-        toolbarExpandKey.layoutParams.width = toolbarHeight // we want it square
+        // we want it square (Clackatoo glass: it is a chip like the toolbar keys, so as wide as they are also where the strip is lower)
+        toolbarExpandKey.layoutParams.width = if (colors.translucentWindow) toolbarKeyLayoutParams.width else toolbarHeight
         colors.setBackground(toolbarExpandKey, ColorType.STRIP_BACKGROUND) // necessary because background is re-used for defaultToolbarBackground
         colors.setColor(toolbarExpandKey, ColorType.TOOL_BAR_EXPAND_KEY)
         colors.setColor(toolbarExpandKey.background, ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)
+        GlassBacking.applyChip(toolbarExpandKey, colors) // Clackatoo glass: a chip like the pinned keys at the other end of the strip
 
         // background indicator for pinned keys
         val color = colors.get(ColorType.TOOL_BAR_KEY_ENABLED_BACKGROUND) or -0x1000000 // ignore alpha (in Java this is more readable 0xFF000000)
@@ -180,6 +182,9 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             setupKey(button, colors)
             toolbar.addView(button)
         }
+        // Clackatoo: the pinned keys end at the edge as the expand key starts at the other one (the word style's text
+        // padding left a wider gap on this side); the 1dp is the expand key's margin
+        pinnedKeys.setPaddingRelative(0, 0, 1.dpToPx(resources), 0)
         for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
             val button = createToolbarKey(context, pinnedKey)
             button.layoutParams = toolbarKeyLayoutParams

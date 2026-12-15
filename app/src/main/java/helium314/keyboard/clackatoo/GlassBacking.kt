@@ -3,12 +3,14 @@
 package helium314.keyboard.clackatoo
 
 import android.content.res.Resources
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.View
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toDrawable
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
 
@@ -52,7 +54,8 @@ object GlassBacking {
 
     /**
      * The backing of one button of the strip (a suggestion, a toolbar key, an emoji tab): a [drawable] tile with a gap around it, tinted
-     * with the accent while pressed, or, [highlighted] (a pinned toolbar key), all the time. Null if the colours are not glass.
+     * with the accent while pressed, or, [highlighted] (a pinned toolbar key), all the time. A disabled view (a suggestion slot
+     * without a word) has none: there is nothing to read, and an empty tile looks like a dead button. Null if the colours are not glass.
      */
     @JvmStatic
     @JvmOverloads
@@ -68,6 +71,7 @@ object GlassBacking {
         }
         val rest = if (highlighted) ColorUtils.blendARGB(colors.backing, accent, HIGHLIGHT_SHARE) else colors.backing
         val states = StateListDrawable().apply {
+            addState(intArrayOf(-android.R.attr.state_enabled), Color.TRANSPARENT.toDrawable())
             addState(intArrayOf(android.R.attr.state_pressed), tile(ColorUtils.blendARGB(rest, accent, PRESSED_SHARE), accent))
             addState(intArrayOf(), tile(rest, if (highlighted) accent else colors.keyBorder))
         }

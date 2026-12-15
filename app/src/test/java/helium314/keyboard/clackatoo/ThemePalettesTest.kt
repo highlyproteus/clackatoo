@@ -178,7 +178,7 @@ class ThemePalettesTest {
             Triple("valid typed word on strip", ColorType.SUGGESTION_VALID_WORD, listOf(main, backing)),
             Triple("selected suggestion on strip", ColorType.SUGGESTION_AUTO_CORRECT, listOf(main, backing)),
             Triple("toolbar icon on strip", ColorType.TOOL_BAR_KEY, listOf(main, backing)),
-            Triple("toolbar arrow on strip", ColorType.TOOL_BAR_EXPAND_KEY, listOf(main, backing, colors.get(ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND))),
+            Triple("toolbar arrow on strip", ColorType.TOOL_BAR_EXPAND_KEY, listOf(main, backing)), // a chip like the toolbar keys
             Triple("emoji tab icon on strip", ColorType.EMOJI_CATEGORY, listOf(main, backing)),
             Triple("remove-suggestion icon on strip", ColorType.REMOVE_SUGGESTION_ICON, listOf(main, backing)),
             // emoji grid and the clipboard
