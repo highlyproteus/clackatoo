@@ -143,8 +143,10 @@ val defaultToolbarPref by lazy {
             others.joinToString(Separators.ENTRY) { it.name + Separators.KV + false }
 }
 
+// Clackatoo: the Voice key is pinned, so it is on the suggestion strip all the time and one tap away (the toolbar closes
+// whenever the keyboard does, which made voice typing two taps)
 val defaultPinnedToolbarPref = entries.filterNot { it == CLOSE_HISTORY }.joinToString(Separators.ENTRY) {
-    it.name + Separators.KV + false
+    it.name + Separators.KV + (it == VOICE)
 }
 
 val defaultClipboardToolbarPref by lazy {
@@ -185,6 +187,21 @@ private fun upgradeToolbarPref(prefs: SharedPreferences, pref: String, default: 
         }
     }
     prefs.edit { putString(pref, list.joinToString(Separators.ENTRY)) }
+}
+
+/**
+ * Clackatoo: the Voice key became a pinned key by default. An install from before that gets it once too, also when it stored
+ * its own list of pinned keys (Voice goes last, next to the edge), unless the Voice key was taken off the toolbar: then it
+ * stays away.
+ */
+fun pinVoiceKeyOnUpgrade(prefs: SharedPreferences) {
+    val onToolbar = VOICE in getEnabledToolbarKeys(prefs)
+    if (!prefs.contains(Settings.PREF_PINNED_TOOLBAR_KEYS)) {
+        if (!onToolbar) // the new default would bring it back
+            prefs.edit { putString(Settings.PREF_PINNED_TOOLBAR_KEYS, defaultPinnedToolbarPref.replace(VOICE.name + Separators.KV + true, VOICE.name + Separators.KV + false)) }
+        return
+    }
+    if (onToolbar && VOICE !in getPinnedToolbarKeys(prefs)) addPinnedKey(prefs, VOICE)
 }
 
 fun getEnabledToolbarKeys(prefs: SharedPreferences) = getEnabledToolbarKeys(prefs, Settings.PREF_TOOLBAR_KEYS, defaultToolbarPref)
