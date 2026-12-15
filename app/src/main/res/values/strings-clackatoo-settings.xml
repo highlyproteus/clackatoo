@@ -44,6 +44,10 @@
     <string name="home_model_not_downloaded">Model not downloaded</string>
     <string name="home_grammar_ready">Ready</string>
 
+    <!-- Settings > Toolbar: titles of its groups -->
+    <string name="toolbar_group_keys" tools:ignore="MissingTranslation">Keys</string>
+    <string name="toolbar_group_behaviour" tools:ignore="MissingTranslation">Behaviour</string>
+
     <!-- glass settings background -->
     <string name="glass_background">Glass background</string>
     <string name="glass_background_summary">Show your wallpaper behind the settings. Off gives solid surfaces.</string>

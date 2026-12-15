@@ -17,8 +17,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -116,9 +118,18 @@ fun ThemePickerScreen(onClickBack: () -> Unit) {
                             },
                         ) { Switch(checked = dayNight, onCheckedChange = null) }
                         if (dayNight)
-                            Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                FilterChip(selected = !night, onClick = { night = false }, label = { Text(stringResource(R.string.theme_picker_day)) })
-                                FilterChip(selected = night, onClick = { night = true }, label = { Text(stringResource(R.string.theme_picker_night)) })
+                            // which of the two the tiles below set: one control across the panel, the chosen half ticked and
+                            // framed in the accent like the chosen theme
+                            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+                                val colors = SegmentedButtonDefaults.colors(activeBorderColor = MaterialTheme.colorScheme.primary)
+                                SegmentedButton(
+                                    selected = !night, onClick = { night = false }, colors = colors,
+                                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                                ) { Text(stringResource(R.string.theme_picker_day)) }
+                                SegmentedButton(
+                                    selected = night, onClick = { night = true }, colors = colors,
+                                    shape = SegmentedButtonDefaults.itemShape(1, 2),
+                                ) { Text(stringResource(R.string.theme_picker_night)) }
                             }
                     }
                 }

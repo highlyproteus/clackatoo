@@ -46,6 +46,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -56,7 +57,9 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.SearchIcon
+import helium314.keyboard.clackatoo.ui.CollapsingHeaderState
 import helium314.keyboard.clackatoo.ui.HomeHeader
+import helium314.keyboard.clackatoo.ui.collapsingHeader
 import helium314.keyboard.clackatoo.ui.SettingsGroup
 import helium314.keyboard.clackatoo.ui.FrostedIcons
 import helium314.keyboard.clackatoo.ui.FrostedTitle
@@ -155,11 +158,15 @@ fun <T: Any?> SearchScreen(
     // keyboard in unexpected situations such as going back from another screen, which is rather annoying
     var searchText by remember { mutableStateOf(TextFieldValue()) }
     var showSearch by remember { mutableStateOf(false) }
+    // home screen: the header scrolls away with the content and comes back at its top; opening or closing the search
+    // (which swaps the content) shows it again
+    val homeHeader = remember { CollapsingHeaderState() }
+    LaunchedEffect(showSearch) { homeHeader.expand() }
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
     ) { innerPadding ->
-        Column(Modifier.fillMaxSize().padding(innerPadding)) {
+        Column(Modifier.fillMaxSize().padding(innerPadding).then(if (homeStyle) Modifier.nestedScroll(homeHeader) else Modifier)) {
 
             fun setShowSearch(value: Boolean) {
                 showSearch = value
@@ -171,7 +178,7 @@ fun <T: Any?> SearchScreen(
             }
             if (homeStyle) {
                 // the app icon, name and what it stands for; the search button shows the search field below
-                HomeHeader(title = title, onSearch = { setShowSearch(!showSearch) })
+                HomeHeader(title = title, onSearch = { setShowSearch(!showSearch) }, modifier = Modifier.collapsingHeader(homeHeader))
             } else
                 TopAppBar(
                     title = { FrostedTitle { title() } },
