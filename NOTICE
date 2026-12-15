@@ -324,6 +324,26 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
   Material 3 colours, 12dp panels with rows, a filled and text buttons
   (`Ui.kt`). Its actions, permissions and the link to the keyboard are
   unchanged.
+- 2026-12-15: Voice key on the suggestion strip. The Voice key is a pinned
+  toolbar key by default (`defaultPinnedToolbarPref`), so it shows at the end
+  of the strip next to the suggestions and voice typing starts with one tap
+  (the toolbar closes whenever the keyboard does, which made it two). An
+  existing install gets it once on the update (`pinVoiceKeyOnUpgrade`), unless
+  its Voice key was taken off the toolbar. Where the key is hidden (password
+  and e-mail fields, terminals) and when the microphone opens and closes is
+  unchanged.
+- 2026-12-15: Larger targets on the suggestion strip. On phones in portrait
+  the strip is 44dp high and its toolbar keys, pinned keys and expand key are
+  44dp wide (HeliBoard: 40dp and 36dp; `config.xml`), and the pinned keys
+  reach the edge of the strip. Landscape and tablets keep HeliBoard's sizes.
+- 2026-12-15: Glass strip. The expand key is a frosted chip like the toolbar
+  keys (as wide as they are), and a suggestion slot without a word has no
+  chip (`GlassBacking`, `SuggestionStripView`).
+- 2026-12-15: Settings. The home screen's header scrolls away with the
+  content and comes back at its top (`CollapsingHeader`), the theme picker's
+  Day and Night choice is a segmented button with a tick on the chosen half,
+  the Toolbar screen is in groups ("Keys", "Behaviour"), and the Voice typing
+  screen says where the microphone is.
 
 Upstream copyright
 ------------------

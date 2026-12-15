@@ -150,7 +150,8 @@ decoder on the same strokes and the decoding time.
   glass mode: put it in a panel or `frostedBacking`. Models are shown as `ModelCard`s (Voice typing, Grammar check).
   In glass mode the theme's `background` colour is transparent so Scaffolds do not paint over the wallpaper.
 - Home screen (`HomeScreen.kt`, blocks in `HomeComponents.kt`): header with the real launcher icon and a search button (the
-  search field opens below it), then either the set-up card (Clackatoo not on or not chosen) or the try field with Theme /
+  search field opens below it; the header scrolls away with the content and comes back at its top, `CollapsingHeaderState`
+  in `SearchScreen`), then either the set-up card (Clackatoo not on or not chosen) or the try field with Theme /
   Voice / Languages buttons and the setup checklist (`SetupChecklist`: only while a voice or grammar model is missing;
   a role no model of which runs here is left out), 2 x 2 state tiles, four theme swatches (`ThemeSelection`: the current
   theme first, writes the day or night preference like the picker; the miniature is the picker's `MiniKeyboard`) and "More
@@ -175,6 +176,11 @@ decoder on the same strokes and the decoding time.
   on its own backing over white, black, mid grey and the saturated colours (`ClackatooPalette.BACKDROPS`), in light and
   dark mode, with and without blur: a text surface without a test is a bug. The voice and check panel is clear glass and
   hides the keys under it (alpha 0, not GONE: the blur and the touch region follow the keys being shown).
+- Suggestion strip: on phones in portrait it is 44dp high and its toolbar keys, pinned keys and expand key are 44dp wide
+  (`config.xml`; landscape and tablets keep HeliBoard's sizes). Nothing on it may be smaller. The Voice key is a pinned
+  key by default (`defaultPinnedToolbarPref`), so voice typing is one tap from any field; the toolbar closes whenever the
+  keyboard does, so a key that is only on the toolbar is two taps away. Changing a default of the toolbar or the pinned
+  keys needs a migration for installs that stored their own list (`pinVoiceKeyOnUpgrade`, `upgradeToolbarPrefs`).
 - Key labels use Inter (`app/src/main/assets/fonts/`, Regular and Medium; SIL OFL, licence in
   `third_party/inter/`). Medium replaces bold (`KeyboardTypeface.resolve`). A user-selected custom font still wins.
 

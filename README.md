@@ -38,6 +38,7 @@ The keyboard has no internet access. Only the optional companion connects to Hug
   backings, never on the bare wallpaper. Every text surface keeps a contrast of at least 4.5:1 over any wallpaper, in
   light and dark mode, with and without blur.
 - **Voice typing.** Speech to text with NVIDIA Parakeet TDT 0.6B v3 or, without it, Whisper (English and Spanish).
+  The microphone sits at the end of the suggestion strip, one tap away.
   With Parakeet the words appear in the voice panel while you speak and go into the field when you tap Stop. English
   transcripts are cleaned up by S1-mini by Superwhisper (filler words, self-corrections, punctuation, numbers).
 - **Swipe typing.** Decoded on the device by the keyboard's own dictionary engine, with no closed-source library. In a
