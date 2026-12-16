@@ -267,12 +267,14 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     }
 
     fun setSuggestions(suggestions: SuggestedWords, isRtlLanguage: Boolean) {
-        clear()
+        val terminal = if (Settings.getValues().mTerminalKeys) terminalKeys() else null
+        // Reattaching a HorizontalScrollView mirrors its scroll position on the next RTL layout.
+        if (terminal?.parent !== suggestionsStrip) clear()
         setRtl(isRtlLanguage)
-        if (showsTerminalKeys()) { // Clackatoo: a terminal gets Esc, Tab, Ctrl and arrows instead of suggestions
+        if (terminal != null) {
             suggestedWords = SuggestedWords.getEmptyInstance()
             startIndexOfMoreSuggestions = 0
-            suggestionsStrip.addView(terminalKeys())
+            if (terminal.parent == null) suggestionsStrip.addView(terminal)
         } else {
             suggestedWords = suggestions
             startIndexOfMoreSuggestions = layoutHelper.layoutAndReturnStartIndexOfMoreSuggestions(
@@ -598,8 +600,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     private var terminalStrip: HorizontalScrollView? = null
     private var activeModifiers = 0 // the meta state, as in KeyEvent
-
-    private fun showsTerminalKeys(): Boolean = Settings.getValues().mTerminalKeys
 
     // Keep the pinned keys stationary. The row shares spare width, but scrolls rather than shrinking its targets.
     private fun terminalKeys(): HorizontalScrollView = terminalStrip ?: HorizontalScrollView(context).apply {

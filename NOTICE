@@ -363,7 +363,8 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
   ConnectBot. It remains hidden in password and e-mail fields and when the
   app asks the keyboard to hide it.
 - 2026-12-16: Terminal controls scroll horizontally when they do not fit
-  beside the pinned keys, rather than shrinking. The Voice key stays put.
+  beside the pinned keys, rather than shrinking. The Voice key stays put,
+  and typing keeps the row in place in both writing directions.
 
 Upstream copyright
 ------------------
