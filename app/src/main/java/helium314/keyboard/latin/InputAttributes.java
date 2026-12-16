@@ -10,6 +10,7 @@ import android.os.Build;
 import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 
+import helium314.keyboard.clackatoo.TerminalKeys;
 import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.compat.AppWorkarounds;
 import helium314.keyboard.latin.utils.Log;
@@ -32,6 +33,7 @@ public final class InputAttributes {
     final public String mTargetApplicationPackageName;
     final public boolean mInputTypeShouldAutoCorrect;
     final public boolean mIsPasswordField;
+    final public boolean mIsTerminal;
     final public boolean mShouldShowSuggestions;
     final public boolean mMayOverrideShowingSuggestions;
     final public boolean mApplicationSpecifiedCompletionOn;
@@ -58,6 +60,16 @@ public final class InputAttributes {
         final int inputClass = mInputType & InputType.TYPE_MASK_CLASS;
         mIsPasswordField = InputTypeUtils.isPasswordInputType(mInputType)
                 || InputTypeUtils.isVisiblePasswordInputType(mInputType);
+        // An empty EditorInfo at startup also has TYPE_NULL, but no target app.
+        mIsTerminal = mTargetApplicationPackageName != null
+                && TerminalKeys.INSTANCE.isTerminal(mInputType, mTargetApplicationPackageName);
+        // Termux and ConnectBot request raw keys, not a text field. Only voice typing carries over.
+        final int variation = mInputType & InputType.TYPE_MASK_VARIATION;
+        mShouldShowVoiceInputKey = (inputClass == InputType.TYPE_CLASS_TEXT || mIsTerminal)
+                && !mIsPasswordField
+                && !InputTypeUtils.isEmailVariation(variation)
+                && !hasNoMicrophoneKeyOption()
+                && RichInputMethodManager.isInitialized();
         if (inputClass != InputType.TYPE_CLASS_TEXT) {
             // If we are not looking at a TYPE_CLASS_TEXT field, the following strange
             // cases may arise, so we do a couple sanity checks for them. If it's a
@@ -78,14 +90,12 @@ public final class InputAttributes {
             mInputTypeShouldAutoCorrect = false;
             mApplicationSpecifiedCompletionOn = false;
             mShouldInsertSpacesAutomatically = false;
-            mShouldShowVoiceInputKey = false;
             mDisableGestureFloatingPreviewText = false;
             mIsGeneralTextInput = false;
             mNoLearning = false;
             return;
         }
 
-        final int variation = mInputType & InputType.TYPE_MASK_VARIATION;
         final boolean flagNoSuggestions = 0 != (mInputType & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         final boolean flagMultiLine = 0 != (mInputType & InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         final boolean flagAutoCorrect = 0 != (mInputType & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
@@ -97,13 +107,6 @@ public final class InputAttributes {
         mMayOverrideShowingSuggestions = !mIsPasswordField;
 
         mShouldInsertSpacesAutomatically = InputTypeUtils.isAutoSpaceFriendlyType(mInputType);
-
-        final boolean noMicrophone = mIsPasswordField
-                || InputTypeUtils.isEmailVariation(variation)
-                || hasNoMicrophoneKeyOption()
-                || !RichInputMethodManager.isInitialized(); // avoid crash when only using spell checker
-        // Clackatoo: voice typing is built in, so the key does not depend on another voice input method being installed
-        mShouldShowVoiceInputKey = !noMicrophone;
 
         mDisableGestureFloatingPreviewText = InputAttributes.inPrivateImeOptions(
                 mPackageNameForPrivateImeOptions, NO_FLOATING_GESTURE_PREVIEW, editorInfo);

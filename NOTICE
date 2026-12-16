@@ -329,9 +329,8 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
   of the strip next to the suggestions and voice typing starts with one tap
   (the toolbar closes whenever the keyboard does, which made it two). An
   existing install gets it once on the update (`pinVoiceKeyOnUpgrade`), unless
-  its Voice key was taken off the toolbar. Where the key is hidden (password
-  and e-mail fields, terminals) and when the microphone opens and closes is
-  unchanged.
+  its Voice key was taken off the toolbar. Pinning does not change when the
+  microphone opens or closes.
 - 2026-12-15: Larger targets on the suggestion strip. On phones in portrait
   the strip is 44dp high and its toolbar keys, pinned keys and expand key are
   44dp wide (HeliBoard: 40dp and 36dp; `config.xml`), and the pinned keys
@@ -359,6 +358,10 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
   emoji, and does not remember an emoji picked for a field in incognito mode
   (`LatinIME`). Inline emoji search and emoji suggestions still need an emoji
   dictionary.
+- 2026-12-15: Voice typing in terminals. The pinned Voice key stays beside
+  the terminal controls in apps that request raw keys, including Termux and
+  ConnectBot. It remains hidden in password and e-mail fields and when the
+  app asks the keyboard to hide it.
 
 Upstream copyright
 ------------------

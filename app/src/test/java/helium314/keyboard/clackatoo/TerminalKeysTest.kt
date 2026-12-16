@@ -3,12 +3,16 @@ package helium314.keyboard.clackatoo
 
 import android.content.Context
 import android.text.InputType
+import android.view.inputmethod.EditorInfo
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyData
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.SimplePopups
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.TextKeyData
+import helium314.keyboard.latin.InputAttributes
+import helium314.keyboard.latin.LatinIME
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +32,34 @@ class TerminalKeysTest {
         val charBased = InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS // 0x00080090
         assertTrue(TerminalKeys.isTerminal(charBased, "com.termux"))
         assertTrue(TerminalKeys.isTerminal(charBased, "org.connectbot"))
+    }
+
+    @Test fun `raw terminal editors allow voice typing without enabling text suggestions`() {
+        val ime = Robolectric.setupService(LatinIME::class.java)
+        for ((pkg, type) in listOf("com.termux" to InputType.TYPE_NULL, "com.termux" to 0x80090, "org.connectbot" to 0x80090)) {
+            val editor = EditorInfo().apply { packageName = pkg; inputType = type }
+            val field = InputAttributes(editor, false, ime.packageName)
+            assertTrue(field.mShouldShowVoiceInputKey, "$pkg inputType=$type")
+            assertFalse(field.mShouldShowSuggestions)
+            assertFalse(field.mInputTypeShouldAutoCorrect)
+            editor.privateImeOptions = "${ime.packageName}.noMicrophoneKey"
+            assertFalse(InputAttributes(editor, false, ime.packageName).mShouldShowVoiceInputKey)
+        }
+    }
+
+    @Test fun `terminal apps do not get voice typing in restricted fields`() {
+        val ime = Robolectric.setupService(LatinIME::class.java)
+        val editor = EditorInfo().apply { packageName = "com.server.auditor.ssh.client" }
+        fun showsMic(type: Int): Boolean {
+            editor.inputType = type
+            return InputAttributes(editor, false, ime.packageName).mShouldShowVoiceInputKey
+        }
+        assertTrue(showsMic(text))
+        assertFalse(showsMic(text or InputType.TYPE_TEXT_VARIATION_PASSWORD))
+        assertFalse(showsMic(text or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD))
+        assertFalse(showsMic(text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS))
+        assertFalse(showsMic(InputType.TYPE_CLASS_NUMBER))
+        assertFalse(InputAttributes(EditorInfo(), false, ime.packageName).mShouldShowVoiceInputKey)
     }
 
     @Test fun `a terminal app that asks for a text field is a terminal`() {

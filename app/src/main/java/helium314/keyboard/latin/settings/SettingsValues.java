@@ -171,9 +171,7 @@ public class SettingsValues {
     public final int mScoreLimitForAutocorrect;
     public final SettingsValuesForSuggestion mSettingsValuesForSuggestion;
     public final boolean mIsLocked;
-    // Clackatoo: the field is a terminal (TerminalKeys); whether the strip shows the terminal keys there, and whether
-    // "/" and "-" sit next to the space bar
-    public final boolean mIsTerminal;
+    // Clackatoo: terminal strip controls and "/" and "-" next to the space bar.
     public final boolean mTerminalKeys;
     public final boolean mTerminalBottomRow;
 
@@ -190,11 +188,8 @@ public class SettingsValues {
         // Store the input attributes
         mInputAttributes = inputAttributes;
         // Clackatoo: while the strip shows the terminal keys nothing is suggested, corrected, capitalised or spaced.
-        // Settings loaded with no field (an empty EditorInfo: no app, input type 0) are not a terminal's.
-        mIsTerminal = inputAttributes.mTargetApplicationPackageName != null
-                && TerminalKeys.INSTANCE.isTerminal(inputAttributes.mInputType, inputAttributes.mTargetApplicationPackageName);
-        mTerminalKeys = mIsTerminal && TerminalKeys.INSTANCE.enabled(prefs);
-        mTerminalBottomRow = mIsTerminal
+        mTerminalKeys = inputAttributes.mIsTerminal && TerminalKeys.INSTANCE.enabled(prefs);
+        mTerminalBottomRow = inputAttributes.mIsTerminal
                 && prefs.getBoolean(TerminalKeys.PREF_TERMINAL_BOTTOM_ROW, TerminalKeys.DEFAULT_TERMINAL_BOTTOM_ROW);
 
         // Get the settings preferences
@@ -272,7 +267,7 @@ public class SettingsValues {
         mEnableEmojiAltPhysicalKey = prefs.getBoolean(Settings.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY, Defaults.PREF_ENABLE_EMOJI_ALT_PHYSICAL_KEY);
         mEnableHardwareKeyboard = prefs.getBoolean(Settings.PREF_ENABLE_HARDWARE_KEYBOARD, Defaults.PREF_ENABLE_HARDWARE_KEYBOARD);
         mGestureInputEnabled = JniUtils.sHaveGestureLib && prefs.getBoolean(Settings.PREF_GESTURE_INPUT, Defaults.PREF_GESTURE_INPUT)
-                && TerminalKeys.INSTANCE.swipeAllowed(prefs, mIsTerminal); // Clackatoo: swipe typing is off in terminals unless wanted
+                && TerminalKeys.INSTANCE.swipeAllowed(prefs, inputAttributes.mIsTerminal); // Clackatoo: swipe typing is off in terminals unless wanted
         mGestureTrailEnabled = prefs.getBoolean(Settings.PREF_GESTURE_PREVIEW_TRAIL, Defaults.PREF_GESTURE_PREVIEW_TRAIL);
         mGestureFloatingPreviewTextEnabled = !mInputAttributes.mDisableGestureFloatingPreviewText
                 && prefs.getBoolean(Settings.PREF_GESTURE_FLOATING_PREVIEW_TEXT, Defaults.PREF_GESTURE_FLOATING_PREVIEW_TEXT);
