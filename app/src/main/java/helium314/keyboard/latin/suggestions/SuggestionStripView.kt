@@ -24,6 +24,7 @@ import android.view.View
 import android.view.View.OnLongClickListener
 import android.view.ViewGroup
 import android.view.accessibility.AccessibilityEvent
+import android.widget.HorizontalScrollView
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -151,7 +152,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         // expand key
         // weird way of setting size (default is config_suggestions_strip_edge_key_width)
         // but better not change it or people will complain
-        val toolbarHeight = min(toolbarExpandKey.layoutParams.height, resources.getDimension(R.dimen.config_suggestions_strip_height).toInt())
+        val toolbarHeight = min(toolbarExpandKey.layoutParams.height, resources.getDimensionPixelSize(R.dimen.config_suggestions_strip_height))
         toolbarExpandKey.layoutParams.height = toolbarHeight
         // we want it square (Clackatoo glass: it is a chip like the toolbar keys, so as wide as they are also where the strip is lower)
         toolbarExpandKey.layoutParams.width = if (colors.translucentWindow) toolbarKeyLayoutParams.width else toolbarHeight
@@ -271,7 +272,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (showsTerminalKeys()) { // Clackatoo: a terminal gets Esc, Tab, Ctrl and arrows instead of suggestions
             suggestedWords = SuggestedWords.getEmptyInstance()
             startIndexOfMoreSuggestions = 0
-            terminalKeys().forEach { suggestionsStrip.addView(it) }
+            suggestionsStrip.addView(terminalKeys())
         } else {
             suggestedWords = suggestions
             startIndexOfMoreSuggestions = layoutHelper.layoutAndReturnStartIndexOfMoreSuggestions(
@@ -289,8 +290,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         for (modifier in MODIFIER_KEYS) {
             toolbar.findViewWithTag<View>(modifier)?.let { setModifierBackground(it) }
             pinnedKeys.findViewWithTag<View>(modifier)?.let { setModifierBackground(it) }
+            terminalStrip?.findViewWithTag<View>(modifier)?.let { setModifierBackground(it) }
         }
-        terminalKeyViews?.forEach { if (it.tag in MODIFIER_KEYS) setModifierBackground(it) }
     }
 
     fun setExternalSuggestionView(view: View?, addCloseButton: Boolean) {
@@ -595,18 +596,25 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         GlassBacking.applyChip(view, colors) // Clackatoo glass: every toolbar key has a frosted backing
     }
 
-    private var terminalKeyViews: List<ImageButton>? = null
+    private var terminalStrip: HorizontalScrollView? = null
     private var activeModifiers = 0 // the meta state, as in KeyEvent
 
     private fun showsTerminalKeys(): Boolean = Settings.getValues().mTerminalKeys
 
-    private fun terminalKeys(): List<ImageButton> = terminalKeyViews ?: TerminalKeys.KEYS.map { key ->
-        createToolbarKey(context, key).also {
-            it.layoutParams = toolbarKeyLayoutParams
-            setupKey(it, Settings.getValues().mColors)
-            if (key in MODIFIER_KEYS) setModifierBackground(it)
+    // Keep the pinned keys stationary. The row shares spare width, but scrolls rather than shrinking its targets.
+    private fun terminalKeys(): HorizontalScrollView = terminalStrip ?: HorizontalScrollView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        isFillViewport = true
+        val row = LinearLayout(context)
+        for (key in TerminalKeys.KEYS) {
+            val button = createToolbarKey(context, key)
+            button.layoutParams = toolbarKeyLayoutParams
+            setupKey(button, Settings.getValues().mColors)
+            if (key in MODIFIER_KEYS) setModifierBackground(button)
+            row.addView(button)
         }
-    }.also { terminalKeyViews = it }
+        addView(row, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
+    }.also { terminalStrip = it }
 
     private fun setModifierBackground(key: View) {
         val on = when (key.tag) {
