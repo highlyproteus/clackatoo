@@ -181,6 +181,18 @@ decoder on the same strokes and the decoding time.
   key by default (`defaultPinnedToolbarPref`), so voice typing is one tap from any field; the toolbar closes whenever the
   keyboard does, so a key that is only on the toolbar is two taps away. Changing a default of the toolbar or the pinned
   keys needs a migration for installs that stored their own list (`pinVoiceKeyOnUpgrade`, `upgradeToolbarPrefs`).
+- Emoji search: the emoji keyboard's bottom row (`emoji_bottom_row*.json`) has HeliBoard's search key, wide, and
+  `EmojiSearchBar` draws it as a search bar (a key too narrow for "Search emoji" stays the plain magnifier). The search
+  itself needs no emoji dictionary: `EmojiSearch`/`EmojiSearchIndex` look in Unicode CLDR's names and keywords in
+  `assets/emoji_search/<language>.txt` (the keyboard's language, plus English), and a dictionary the user added still
+  wins. Never edit those lists: `tools/emoji-search/generate.py` writes them from CLDR at a pinned commit, with the
+  licence (`third_party/cldr/`, `assets/licenses/`); run it again after changing `assets/emoji/` (`EmojiSearchTest`
+  fails until then) and `--check` it. The panel is HeliBoard's `EmojiSearchActivity`: results and one row, solid (text
+  never on clear glass; `ThemePalettesTest` checks its field). Its height travels to the keyboard in the field's IME
+  options, and every change of it restarts the input, so the height must not depend on the room above the keyboard
+  (a title row and a squeezed panel closed the search in landscape with the number row on); check landscape after
+  changing the panel. Never log the query or the picked emoji; an emoji picked for a field in incognito mode is not
+  added to the recent ones.
 - Key labels use Inter (`app/src/main/assets/fonts/`, Regular and Medium; SIL OFL, licence in
   `third_party/inter/`). Medium replaces bold (`KeyboardTypeface.resolve`). A user-selected custom font still wins.
 

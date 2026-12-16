@@ -344,6 +344,21 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
   Day and Night choice is a segmented button with a tick on the chosen half,
   the Toolbar screen is in groups ("Keys", "Behaviour"), and the Voice typing
   screen says where the microphone is.
+- 2026-12-15: Emoji search without an emoji dictionary. The emoji keyboard
+  has a search bar in its bottom row (HeliBoard's search key, wide, with
+  "Search emoji" next to the magnifier; `EmojiSearchBar`,
+  `emoji_bottom_row*.json`), and the search finds emoji by Unicode CLDR's
+  names and keywords, which come with the app for the 16 languages of the
+  built-in dictionaries (`assets/emoji_search/`, `EmojiSearchIndex.kt`,
+  written by `tools/emoji-search/generate.py`). HeliBoard's search needs an
+  emoji dictionary that the user downloads; one the user added is still used
+  instead. The search panel (`EmojiSearchActivity`) is the results and one
+  row with the back arrow in the field, is solid on the glass themes, starts
+  empty with the emoji picked lately, stays open in landscape (its height no
+  longer depends on the room above the keyboard), no longer logs the picked
+  emoji, and does not remember an emoji picked for a field in incognito mode
+  (`LatinIME`). Inline emoji search and emoji suggestions still need an emoji
+  dictionary.
 
 Upstream copyright
 ------------------
@@ -370,6 +385,15 @@ whisper.cpp and llama.cpp (ml/native/, git submodules; built into the app)
     one copy of ggml (the one in llama.cpp), also MIT. The MIT notices are
     shipped in the app (assets/licenses/ml-notices.txt, shown in Settings >
     Voice typing and Grammar check > Open-source licences).
+
+Unicode CLDR emoji annotations (app/src/main/assets/emoji_search/*.txt)
+    Copyright (c) Unicode, Inc., Unicode License V3; the licence text is in
+    third_party/cldr/LICENSE and is shipped in the app
+    (assets/licenses/cldr-license.txt). From CLDR 49,
+    https://github.com/unicode-org/cldr-json at commit
+    a4b67247b446fd51b475991017a2481911210c60. Only the names and keywords
+    (annotations and annotationsDerived) of the emoji keyboard's emoji are
+    used, in 16 languages, copied unchanged by tools/emoji-search/generate.py.
 
 Omarchy colour themes (app/src/main/java/helium314/keyboard/clackatoo/OmarchyThemeData.kt)
     Copyright (c) David Heinemeier Hansson, MIT licence (third_party/omarchy/LICENSE),

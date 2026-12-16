@@ -47,6 +47,9 @@ The keyboard has no internet access. Only the optional companion connects to Hug
 - **Grammar check.** Corrects the selection or the whole field with Qwen3.5 0.8B. Changes are shown highlighted and
   applied only when accepted.
 - **Emoji key.** An emoji key next to the space bar opens the emoji keyboard (Settings > Preferences > Show emoji key).
+- **Emoji search.** The emoji keyboard has a search bar. Type a name or a keyword ("pizza", "thumbs up", "lol", "mx")
+  and pick from the results; one typing mistake is forgiven, and emoji you picked lately come first. It works offline
+  on a fresh install, in the keyboard's language (16 languages) and in English, with Unicode CLDR's emoji names.
 - **Terminal keys.** In terminal and SSH apps (Termux, ConnectBot, JuiceSSH, Termius, Android's Linux terminal and any
   field that asks for raw key events) the suggestion strip shows Esc, Tab, Ctrl, Alt and the arrow keys. Ctrl and Alt
   stay on for the next key, so Ctrl then c sends Ctrl+C; Up recalls the shell's previous command. Next to the space bar
