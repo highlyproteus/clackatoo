@@ -1815,13 +1815,16 @@ public class LatinIME extends InputMethodService implements
 
     public void launchEmojiSearch() {
         Log.d(EmojiSearchActivityKt.TAG, "before activity launch");
+        // Clackatoo: the search has a field of its own, so it is told here whether this field is in incognito mode
         startActivity(new Intent().setClass(this, EmojiSearchActivity.class)
+                          .putExtra(EmojiSearchActivity.INCOGNITO_KEY, mSettings.getCurrent().mIncognitoModeEnabled)
                           .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
     }
 
     private void onEmojiSearchDone(Intent intent) {
+        // Clackatoo: without the picked emoji, text the user enters is never logged
         Log.d(EmojiSearchActivityKt.TAG, "after activity closing. isEmojiSearch: " + isEmojiSearch() + ". Intent: " + intent +
-                (intent != null ? ". imeClosed: " + isImeClosed(intent) + ". selected emoji: " + getSelectedEmoji(intent) : ""));
+                (intent != null ? ". imeClosed: " + isImeClosed(intent) : ""));
         if (intent != null && EmojiSearchActivity.EMOJI_SEARCH_DONE_ACTION.equals(intent.getAction()) && ! isEmojiSearch()) {
             if (isImeClosed(intent)) {
                 requestHideSelf(0);
@@ -1836,10 +1839,6 @@ public class LatinIME extends InputMethodService implements
 
     private static boolean isImeClosed(Intent intent) {
         return intent.getBooleanExtra(EmojiSearchActivity.IME_CLOSED_KEY, false);
-    }
-
-    private static String getSelectedEmoji(Intent intent) {
-        return intent.getStringExtra(EmojiSearchActivity.EMOJI_KEY);
     }
 
     public boolean isEmojiSearch() {

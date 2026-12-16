@@ -982,8 +982,8 @@ New dictionary:
     <string name="folded">Folded</string>
     <!-- Emoji search title bar text -->
     <string name="emoji_search_title">Search emoji</string>
-    <!-- Placeholder text for search field -->
-    <string name="search_field_placeholder">Search</string>
+    <!-- Placeholder text for search field (Clackatoo: not used, the emoji search field says "Search emoji"; kept for upstream merges) -->
+    <string name="search_field_placeholder" tools:ignore="UnusedResources">Search</string>
     <!-- Button to show later -->
     <string name="ask_later">Ask me later</string>
     <!-- Switch to toggle suggestions when using the spell checker -->

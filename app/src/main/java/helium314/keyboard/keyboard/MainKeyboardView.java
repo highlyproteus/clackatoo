@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.accessibility.MainKeyboardAccessibilityDelegate;
+import helium314.keyboard.clackatoo.EmojiSearchBar;
 import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.keyboard.internal.DrawingPreviewPlacerView;
 import helium314.keyboard.keyboard.internal.DrawingProxy;
@@ -706,6 +707,10 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             @NonNull final Paint paint, @NonNull final KeyDrawParams params) {
         if (key.altCodeWhileTyping() && key.isEnabled()) {
             params.mAnimAlpha = Constants.Color.ALPHA_OPAQUE;
+        }
+        // Clackatoo: a wide emoji search key is a search bar, the magnifier with "Search emoji" next to it
+        if (key.getCode() == KeyCode.EMOJI_SEARCH && EmojiSearchBar.draw(this, key, canvas, paint, params, mFontSizeMultiplier)) {
+            return;
         }
         super.onDrawKeyTopVisuals(key, canvas, paint, params);
         final int code = key.getCode();

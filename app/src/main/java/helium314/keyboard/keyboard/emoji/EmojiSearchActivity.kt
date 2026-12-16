@@ -19,13 +19,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -55,8 +53,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -72,8 +70,9 @@ import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import helium314.keyboard.clackatoo.EmojiSearch
+import helium314.keyboard.clackatoo.EmojiSearchBar
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardLayoutSet
@@ -103,7 +102,6 @@ import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.ResourceUtils
-import helium314.keyboard.latin.utils.SearchIcon
 import helium314.keyboard.latin.utils.prefs
 import kotlin.properties.Delegates
 
@@ -138,7 +136,9 @@ class EmojiSearchActivity : ComponentActivity() {
     @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        searchText = "" // Clackatoo: every search starts empty, with the emoji picked lately
         init()
+        EmojiSearch.preload(this, RichInputMethodManager.getInstance().currentSubtype.locale) // Clackatoo
         enableEdgeToEdge()
         setContent {
             LocalContext.current.setTheme(KeyboardTheme.getKeyboardTheme(this).mStyleId)
@@ -150,7 +150,13 @@ class EmojiSearchActivity : ComponentActivity() {
                 ) {
                     val localDensity = LocalDensity.current
                     var heightPx by remember { mutableIntStateOf(0) }
-                    Column(modifier = Modifier.wrapContentHeight().background(Color(colors.get(ColorType.MAIN_BACKGROUND)))
+                    // Clackatoo: the panel keeps its own height where there is too little room above the keyboard
+                    // (unbounded). Squeezed, its height changed with every layout, each change restarted the input
+                    // (the height travels in the field's IME options), the keyboard hid during the restarts, and the
+                    // search closed as soon as it opened in landscape. And it is solid: the glass keyboard's
+                    // background is clear, and text never sits on clear glass.
+                    Column(modifier = Modifier.wrapContentHeight(align = Alignment.Bottom, unbounded = true)
+                        .background(Color(EmojiSearchBar.panelColor(colors)))
                         .clickable(false) {}.onGloballyPositioned {
                             val bottom = it.localToScreen(Offset(0f, it.size.height.toFloat())).y.toInt()
                             imeVisible = bottom < screenHeight - 100
@@ -172,18 +178,11 @@ class EmojiSearchActivity : ComponentActivity() {
                             heightDp = with(localDensity) { it.size.height.toDp() }
                         }) {
                         val fontFamily = remember { KeyboardTypeface.customFontFamily() }
-                        Row(modifier = Modifier.fillMaxWidth().height(30.dp)) {
-                            IconButton(onClick = { cancel() }) {
-                                Icon(painter = painterResource(R.drawable.ic_arrow_back),
-                                    stringResource(R.string.spoken_description_action_previous),
-                                    tint = Color(colors.get(ColorType.EMOJI_KEY_TEXT)))
-                            }
-                            Text(text = stringResource(R.string.emoji_search_title), fontSize = 18.sp,
-                                fontFamily = fontFamily,
-                                color = Color(colors.get(ColorType.EMOJI_KEY_TEXT)),
-                                modifier = Modifier.fillMaxWidth().align(Alignment.CenterVertically))
-                        }
-                        key(emojiPageKeyboardView) {
+                        // Clackatoo: no title row. The back arrow sits in the field and the field says "Search emoji",
+                        // so the panel is the results and one row, and fits above the keyboard in landscape.
+                        // The title's string made this run again on rotation, when init() has made a new results
+                        // view; the configuration as a second key keeps that.
+                        key(emojiPageKeyboardView, LocalConfiguration.current) {
                             AndroidView({ emojiPageKeyboardView }, modifier = Modifier.wrapContentHeight().fillMaxWidth())
                         }
                         val focusRequester = remember { FocusRequester() }
@@ -194,15 +193,15 @@ class EmojiSearchActivity : ComponentActivity() {
                             cursorColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             unfocusedLeadingIconColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             unfocusedTrailingIconColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
-                            unfocusedPlaceholderColor = lerp(Color(colors.get(ColorType.EMOJI_SEARCH_BACKGROUND)),
-                                Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)), 0.5f))
+                            // Clackatoo: the hint colour, which every palette keeps readable on a function key's colour
+                            unfocusedPlaceholderColor = Color(colors.get(ColorType.KEY_HINT_TEXT)))
                         CompositionLocalProvider(
                             LocalTextSelectionColors provides textFieldColors.textSelectionColors,
                             LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = fontFamily),
                         ) {
                             BasicTextField(
                                 value = text,
-                                modifier = Modifier.fillMaxWidth().heightIn(20.dp, 30.dp).focusRequester(focusRequester),
+                                modifier = Modifier.fillMaxWidth().height(40.dp).focusRequester(focusRequester),
                                 textStyle = TextStyle(fontFamily = fontFamily, textDirection = TextDirection.Content, color = textFieldColors.unfocusedTextColor),
                                 onValueChange = {
                                     text = it
@@ -230,8 +229,13 @@ class EmojiSearchActivity : ComponentActivity() {
                                     contentPadding = PaddingValues(2.dp),
                                     visualTransformation = VisualTransformation.None,
                                     innerTextField = it,
-                                    placeholder = { Text(stringResource(R.string.search_field_placeholder), fontFamily = fontFamily) },
-                                    leadingIcon = { SearchIcon() },
+                                    placeholder = { Text(stringResource(R.string.emoji_search_title), fontFamily = fontFamily) },
+                                    leadingIcon = {
+                                        IconButton(onClick = { cancel() }) {
+                                            Icon(painter = painterResource(R.drawable.ic_arrow_back),
+                                                stringResource(R.string.spoken_description_action_previous))
+                                        }
+                                    },
                                     trailingIcon = {
                                         IconButton(onClick = {
                                             text = TextFieldValue()
@@ -267,16 +271,22 @@ class EmojiSearchActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Log.d(TAG, "search ending. Selected emoji: ${pressedKey?.let { getEmoji(it) }}. imeClosed: $imeClosed")
+        Log.d(TAG, "search ending. imeClosed: $imeClosed") // Clackatoo: without the picked emoji, text the user enters is never logged
         val intent = Intent(EMOJI_SEARCH_DONE_ACTION).setPackage(packageName)
             .putExtra(IME_CLOSED_KEY, imeClosed)
         pressedKey?.let {
             val emoji = getEmoji(it) ?: return@let
             intent.putExtra(EMOJI_KEY, emoji)
-            RecentEmojis.add(emoji)
+            // Clackatoo: as in the emoji keyboard, nothing is remembered for a field that asked for that
+            if (!getIntent().getBooleanExtra(INCOGNITO_KEY, false)) RecentEmojis.add(emoji)
         }
         sendBroadcast(intent)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        EmojiSearch.close() // Clackatoo: the lists are only needed while the search is open
+        super.onDestroy()
     }
 
     private fun getEmoji(key: Key): String? = if (key.code == KeyCode.MULTIPLE_CODE_POINTS)
@@ -336,7 +346,9 @@ class EmojiSearchActivity : ComponentActivity() {
 
     private fun search(text: String) {
         initDictionaryFacilitator(this)
-        if (dictionaryFacilitator == null) {
+        // Clackatoo: without an emoji dictionary the search looks in the lists that come with the app
+        val locale = RichInputMethodManager.getInstance().currentSubtype.locale
+        if (dictionaryFacilitator == null && !EmojiSearch.isAvailable(this, locale)) {
             cancel()
             return
         }
@@ -354,8 +366,10 @@ class EmojiSearchActivity : ComponentActivity() {
         keyboard.removeAllKeys()
         firstKey = null
         pressedKey = null
-        dictionaryFacilitator!!.getSuggestions(text.splitOnWhitespace()).filter { it.isEmoji }.forEach {
-            val emoji = getEmojiDefaultVersion(it.word)
+        val found = dictionaryFacilitator?.getSuggestions(text.splitOnWhitespace())?.filter { it.isEmoji }?.map { it.word }
+            ?: EmojiSearch.find(this, locale, text, RecentEmojis.get().map { getEmojiNeutralVersion(it) }.distinct())
+        found.forEach {
+            val emoji = getEmojiDefaultVersion(it)
             val popupSpec = getEmojiPopupSpec(emoji)
             val keyParams = Key.KeyParams(emoji, emoji.getCode(), if (popupSpec != null) EMOJI_HINT_LABEL else null, popupSpec,
                 Key.LABEL_FLAGS_FONT_NORMAL, keyboardParams)
@@ -386,6 +400,8 @@ class EmojiSearchActivity : ComponentActivity() {
         const val EMOJI_SEARCH_DONE_ACTION: String = "EMOJI_SEARCH_DONE"
         const val IME_CLOSED_KEY: String = "IME_CLOSED"
         const val EMOJI_KEY: String = "EMOJI"
+        /** Clackatoo: whether the field the emoji is for was in incognito mode when the search was opened. */
+        const val INCOGNITO_KEY: String = "INCOGNITO"
         private const val PRIVATE_IME_OPTIONS_PREFIX: String = "helium314.keyboard.keyboard.emoji.search"
         private var dictionaryFacilitator: SingleDictionaryFacilitator? = null
         private var searchText: String = ""
@@ -397,6 +413,7 @@ class EmojiSearchActivity : ComponentActivity() {
         fun closeDictionaryFacilitator() {
             dictionaryFacilitator?.closeDictionaries()
             dictionaryFacilitator = null
+            EmojiSearch.close()
         }
 
         private fun encodePrivateImeOptions(privateImeOptions: PrivateImeOptions) =

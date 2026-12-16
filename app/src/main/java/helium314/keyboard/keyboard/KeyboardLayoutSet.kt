@@ -8,6 +8,7 @@ package helium314.keyboard.keyboard
 import android.content.Context
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
+import helium314.keyboard.clackatoo.EmojiSearch
 import helium314.keyboard.keyboard.internal.KeyboardBuilder
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet.Companion.needsReload
 import helium314.keyboard.keyboard.internal.KeyboardParams
@@ -179,7 +180,9 @@ class KeyboardLayoutSet internal constructor(private val mContext: Context, priv
             fun buildEmojiClipBottomRow(context: Context, ei: EditorInfo?): KeyboardLayoutSet {
                 val builder = Builder(context, ei, null)
                 builder.params.mode = KeyboardMode.TEXT
+                // Clackatoo: the search also works without an emoji dictionary, with the lists that come with the app
                 builder.params.emojiSearchAvailable = getLocalesWithEmojiDicts(context).isNotEmpty()
+                    || EmojiSearch.isAvailable(context, getInstance().currentSubtype.locale)
                 val width = ResourceUtils.getKeyboardWidth(context, Settings.getValues())
                 // actually the keyboard does not have full height, but at this point we use it to get correct key heights
                 val height = ResourceUtils.getKeyboardHeight(context.resources, Settings.getValues())

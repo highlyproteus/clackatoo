@@ -214,6 +214,15 @@ class ThemePalettesTest {
             val ratio = ColorUtils.calculateContrast(colors.get(text), over(backdrop, *layers.toIntArray()))
             assertTrue(ratio >= MIN_TEXT_CONTRAST, "$what: $name has $ratio:1 over #${Integer.toHexString(backdrop)}")
         }
+        // the emoji search panel is solid too, and its field has a function key's colour: what is typed, the icons
+        // and the "Search emoji" placeholder are on that
+        val searchPanel = EmojiSearchBar.panelColor(colors)
+        assertEquals(255, searchPanel ushr 24, "$what: the emoji search panel is not solid")
+        val searchField = over(searchPanel, colors.get(ColorType.EMOJI_SEARCH_BACKGROUND))
+        for ((name, text) in listOf("emoji search text" to ColorType.EMOJI_SEARCH_TEXT, "emoji search placeholder" to ColorType.KEY_HINT_TEXT)) {
+            val ratio = ColorUtils.calculateContrast(colors.get(text), searchField)
+            assertTrue(ratio >= MIN_TEXT_CONTRAST, "$what: $name has $ratio:1 on the search field")
+        }
     }
 
     @Test fun glassKeepsEveryTextSurfaceReadableOverWhiteBlackGreyAndSaturatedBackdropsWithAndWithoutBlur() {
