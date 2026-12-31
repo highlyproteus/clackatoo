@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import helium314.keyboard.clackatoo.ui.DictationHistoryScreen
 import helium314.keyboard.clackatoo.ui.TerminalScreen
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
@@ -101,6 +102,9 @@ fun SettingsNavHost(
         }
         composable(SettingsDestination.VoiceTyping) {
             VoiceTypingScreen(onClickBack = ::goBack)
+        }
+        composable(SettingsDestination.DictationHistory) {
+            DictationHistoryScreen(onClickBack = ::goBack)
         }
         composable(SettingsDestination.GrammarCheck) {
             GrammarCheckScreen(onClickBack = ::goBack)
@@ -197,6 +201,7 @@ object SettingsDestination {
     const val Layouts = "layouts"
     const val Dictionaries = "dictionaries"
     const val VoiceTyping = "voice_typing"
+    const val DictationHistory = "dictation_history"
     const val GrammarCheck = "grammar_check"
     val navTarget = MutableStateFlow(Settings)
 

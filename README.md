@@ -170,8 +170,13 @@ by `python3 tools/omarchy-themes/generate.py` (needs network, or `--source` with
 - **Isolated model process.** whisper.cpp, parakeet.cpp and llama.cpp run in an isolated process
   (`android:isolatedProcess="true"`) with no permissions and no access to the keyboard's files. Models are passed as
   read-only file descriptors and all output is treated as untrusted.
-- **Microphone.** `RECORD_AUDIO` is requested on first use of the Voice key. Audio is held in memory only, and
-  recording stops when the voice panel is hidden. Voice and Check are disabled in password fields.
+- **Microphone.** The Voice key asks for microphone access the first time you use it. By default, audio stays in
+  memory and hiding the panel stops recording. Voice and Check are disabled in password fields.
+- **Optional dictation history.** Enable it under Settings → Voice typing and allow notifications. Start on the
+  keyboard, then hide it and keep talking. Tap Stop in the recording notification or on the panel (two-minute
+  limit). Leaving the field cancels automatic insertion, not the recording. Open Dictation history to play the
+  audio, copy text, retry interrupted transcription or delete an entry. Audio and available text stay in private
+  storage on this phone until you delete them, outside backups. Private and incognito fields do not use history.
 - **No external native code.** HeliBoard's option to load a user-supplied gesture-typing library is removed in every
   build type, so no third-party code runs inside the keyboard process. Swipe typing uses a decoder built into the
   keyboard instead (`app/src/main/jni/src/suggest/policyimpl/gesture/`, Apache-2.0).

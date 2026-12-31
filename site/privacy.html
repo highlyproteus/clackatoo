@@ -13,14 +13,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body><main>
-<header class="hero"><h1>Privacy policy</h1><p>Clackatoo and Clackatoo Models<br>Updated 29 October 2026</p></header>
+<header class="hero"><h1>Privacy policy</h1><p>Clackatoo and Clackatoo Models<br>Updated 30 December 2026</p></header>
 <section><h2>Who this covers</h2><div class="card">
 <p>This policy covers the Clackatoo keyboard (<code>io.github.highlyproteus.clackatoo</code>) and its optional Clackatoo Models companion (<code>io.github.highlyproteus.clackatoo.models</code>), published by highlyproteus.</p>
 <p>The developer collects no personal data through these apps. There are no developer servers, accounts, advertisements, analytics SDKs or automatic crash-report uploads. The model download host receives network requests, as explained below.</p>
 </div></section>
 <section><h2>Clackatoo: an offline keyboard</h2><div class="card">
 <p>The keyboard has no <code>INTERNET</code> permission. Typing, swipe recognition, speech recognition, transcript clean-up and grammar check are processed on the phone. Text and audio are not sent to the developer or to a speech service.</p>
-<p>Microphone access (<code>RECORD_AUDIO</code>) is requested on first use of the Voice key. Recording only runs with the voice panel visible, stops when it is hidden and can be cancelled. Audio is held in memory for processing, not saved as audio recordings. Models run in a separate isolated process with no internet access.</p>
+<p>Microphone access (<code>RECORD_AUDIO</code>) is requested on first use of the Voice key. Recording starts only from the visible keyboard. By default it stops when the panel is hidden and audio is held only in memory. Models run in a separate isolated process with no internet access.</p>
+<p>Optional dictation history in Voice typing requires notifications. If enabled, a microphone foreground service lets you keep talking after the keyboard closes. Stop from the notification or voice panel. Each recording lasts at most two minutes. If you leave the field, Clackatoo will not insert the result into another app. Password fields block voice typing. Incognito and private fields do not use history.</p>
+<p>With history enabled, audio, interim text and finished transcripts are saved in private storage on this phone, excluded from backups. Interruptions may leave partial audio or text. In Dictation history you can listen, retry transcription, copy text to the system clipboard, or delete a recording and its text. Turning history off does not erase earlier entries. They stay until deleted, app storage is cleared, or the keyboard is uninstalled.</p>
 <p>Keyboard settings, dictionaries, model files and enabled clipboard history may be stored locally. The keyboard does not log what you type, say or receive from a model. You can delete model files and clipboard entries in the app, clear app storage in Android settings, or uninstall to remove app-private data. Exported files are under your control and must be deleted separately.</p>
 <p>When you type or insert text into another app, that app receives it. If you send a message, upload a document or otherwise share that text, the receiving app's privacy policy applies. Clackatoo does not prevent those apps from using the internet.</p>
 <p>Android's keyboard-enable warning describes the sensitive access all input methods need. Clackatoo uses this access to enter text at your request. Optional contact-based suggestions, if you enable them and grant <code>READ_CONTACTS</code>, are processed locally, not uploaded. Dictionary permissions support local user-dictionary entries; <code>VIBRATE</code> supports key haptics, and <code>RECEIVE_BOOT_COMPLETED</code> supports keyboard initialization after a restart.</p>

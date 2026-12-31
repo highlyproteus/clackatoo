@@ -8,6 +8,13 @@
     <string name="assist_voice_title">Voice typing</string>
     <string name="assist_check_title">Check</string>
     <string name="assist_listening">Listening</string>
+    <string name="saved_voice_recording">Clackatoo is recording</string>
+    <string name="saved_voice_destination">Saved on this phone under Voice typing → Dictation history.</string>
+    <string name="saved_voice_unavailable">Could not start saved dictation. Check notifications, microphone access and free space.</string>
+    <string name="saved_voice_incomplete">Dictation interrupted. Check Dictation history for saved audio and text.</string>
+    <string name="saved_voice_delete_failed">Could not remove the recording. Try again in Dictation history.</string>
+    <string name="saved_voice_busy">Another dictation is in progress. Use the notification to stop recording.</string>
+    <string name="saved_voice_retrying">Transcribing a saved dictation. Wait a moment or cancel it in Dictation history.</string>
     <string name="assist_transcribing">Writing it down</string>
     <string name="assist_cleaning">Cleaning up the text</string>
     <string name="assist_checking">Checking</string>

@@ -82,6 +82,11 @@ class GlassStyleTest {
             "search placeholder on a panel" to c(onSurfaceVariant, panel),
             "model card state on a panel" to c(onSurfaceVariant, panel),
             "model card failure on a panel" to c(error, panel),
+            // the dictation history: the texts, the lines above them, what is unfinished or failed, and the buttons
+            "dictation text on a panel" to c(r.onSurface, panel),
+            "dictation facts and text before clean-up on a panel" to c(onSurfaceVariant, panel),
+            "dictation interrupted or failed on a panel" to c(error, panel),
+            "dictation buttons on a panel" to c(primary, panel),
             "selected theme name and buttons on a panel" to c(primary, panel),
             // the home screen: header words on their backing, tiles, checklist, quick buttons, swatches and the try field on panels
             "home header title on its backing" to c(r.onSurface, backing),

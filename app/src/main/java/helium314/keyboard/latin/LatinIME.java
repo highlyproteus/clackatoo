@@ -832,6 +832,9 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onStartInput(final EditorInfo editorInfo, final boolean restarting) {
+        // The handler may coalesce callbacks during rotation. Revoke insertion before it can defer this change.
+        mAssist.onSessionChanged();
+        mAssist.onEditorStarted(editorInfo);
         mHandler.onStartInput(editorInfo, restarting);
     }
 
@@ -843,6 +846,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInputView(final boolean finishingInput) {
+        mAssist.onSessionChanged();
         StatsUtils.onFinishInputView();
         mHandler.onFinishInputView(finishingInput);
         mStatsUtilsManager.onFinishInputView();
@@ -852,6 +856,7 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public void onFinishInput() {
+        mAssist.onSessionChanged();
         mHandler.onFinishInput();
         BackgroundGatheringCache.saveOrClear(this);
     }
@@ -893,7 +898,6 @@ public class LatinIME extends InputMethodService implements
 
     private void onStartInputInternal(EditorInfo editorInfo, boolean restarting) {
         super.onStartInput(editorInfo, restarting);
-        mAssist.onSessionChanged(); // a new field: stop recording, drop unfinished voice typing and checks
 
         RichInputMethodSubtype subtypeForApp = editorInfo == null
             ? null :
@@ -1073,7 +1077,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onWindowHidden() {
         super.onWindowHidden();
-        mAssist.onSessionChanged(); // the keyboard is gone: nothing may keep recording
+        mAssist.onSessionChanged(); // a foreground dictation can continue, without an editor
         Log.i(TAG, "onWindowHidden");
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
         if (mainKeyboardView != null) {
@@ -1085,7 +1089,6 @@ public class LatinIME extends InputMethodService implements
 
     void onFinishInputInternal() {
         super.onFinishInput();
-        mAssist.onSessionChanged();
         Log.i(TAG, "onFinishInput");
 
         mDictionaryFacilitator.onFinishInput();
@@ -1097,7 +1100,6 @@ public class LatinIME extends InputMethodService implements
 
     void onFinishInputViewInternal(final boolean finishingInput) {
         super.onFinishInputView(finishingInput);
-        mAssist.onSessionChanged();
         Log.i(TAG, "onFinishInputView");
         cleanupInternalStateForFinishInput();
     }

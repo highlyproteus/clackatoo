@@ -365,6 +365,9 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
 - 2026-12-16: Terminal controls scroll horizontally when they do not fit
   beside the pinned keys, rather than shrinking. The Voice key stays put,
   and typing keeps the row in place in both writing directions.
+- 2026-12-30: Optional dictation history. Keep dictating with the keyboard
+  closed, stop from a notification, and recover audio and transcripts on
+  this device. Private fields keep the original in-memory behaviour.
 
 Upstream copyright
 ------------------

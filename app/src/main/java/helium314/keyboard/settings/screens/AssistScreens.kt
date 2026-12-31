@@ -47,6 +47,7 @@ import helium314.keyboard.clackatoo.assist.CustomPolicy
 import helium314.keyboard.clackatoo.assist.CustomProbe
 import helium314.keyboard.clackatoo.assist.CustomReject
 import helium314.keyboard.clackatoo.assist.ImportResult
+import helium314.keyboard.clackatoo.assist.MlProtocol
 import helium314.keyboard.clackatoo.assist.ModelCatalog
 import helium314.keyboard.clackatoo.assist.ModelKind
 import helium314.keyboard.clackatoo.assist.ModelSpec
@@ -70,6 +71,8 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.NextScreenIcon
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SearchSettingsScreen
+import helium314.keyboard.settings.SettingsActivity
+import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.settings.dialogs.ListPickerDialog
 import helium314.keyboard.settings.dialogs.ThreeButtonAlertDialog
 import helium314.keyboard.settings.filePicker
@@ -95,6 +98,12 @@ fun VoiceTypingScreen(onClickBack: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding)).padding(bottom = 16.dp)) {
                 SettingsHint(stringResource(R.string.assist_voice_summary))
                 SettingsHint(stringResource(R.string.assist_voice_languages))
+                SettingsSectionHeader(stringResource(R.string.dictation_saved_header))
+                SettingsGroup(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                    SettingsActivity.settingsContainer[SettingsWithoutKey.SAVE_DICTATIONS]?.Preference()
+                    SettingsActivity.settingsContainer[SettingsWithoutKey.DICTATION_HISTORY]?.Preference()
+                }
+                SettingsHint(stringResource(R.string.dictation_save_details, MlProtocol.MAX_SAMPLES / MlProtocol.SAMPLE_RATE / 60))
                 SettingsSectionHeader(stringResource(R.string.assist_speech_models))
                 ModelCards(ModelKind.SPEECH, refresh) { refresh++ }
                 CustomModelRows(ModelKind.SPEECH) { refresh++ }

@@ -2,11 +2,13 @@
 
 package helium314.keyboard.clackatoo.assist
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
@@ -20,6 +22,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
+import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -241,6 +244,48 @@ class PanelVisibilityTest {
     }
 
     private fun idleFor(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
+
+    @Test fun `Back hides the keyboard but only notification Stop ends an opted in recording`() {
+        val app = ApplicationProvider.getApplicationContext<App>()
+        val ime = mock(LatinIME::class.java)
+        val info = EditorInfo().apply { inputType = android.text.InputType.TYPE_CLASS_TEXT }
+        `when`(ime.currentInputEditorInfo).thenReturn(info)
+        `when`(ime.applicationContext).thenReturn(app)
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
+        assertFalse(DictationPreferences.enabled(app))
+        assertTrue(DictationPreferences.setEnabled(app, true))
+        val recorders = ArrayList<FakeRecorder>()
+        val controller = controller(recorders, ime)
+        val host = Robolectric.buildService(DictationService::class.java).create()
+        val speech = ModelCatalog.all.first { it.engine == SpeechEngine.WHISPER }
+        try {
+            controller.startListening(panel, onVisible = { controller.startSaved(panel, speech, AssistLanguages.ENGLISH, info) })
+            idle()
+            val service = host.get()
+            service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+            val deadline = System.nanoTime() + 5_000_000_000L
+            while (controller.isStarting && System.nanoTime() < deadline) { idle(); Thread.yield() }
+            assertTrue(controller.isListening)
+            assertTrue(controller.onBack())
+            verify(ime).requestHideSelf(0)
+            controller.onSessionChanged()
+            controller.onDestroy()
+            val recorder = recorders.single()
+            assertFalse(panel.isShowing)
+            assertEquals(0, recorder.cancelled)
+            assertEquals(0, recorder.stopped)
+            assertTrue(SavedDictation.current?.isListening == true)
+            val action = checkNotNull(shadowOf(service).lastForegroundNotification).actions.single()
+            action.actionIntent.send()
+            service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 2)
+            assertEquals(1, recorder.stopped)
+            assertFalse(SavedDictation.current?.isListening == true)
+        } finally {
+            SavedDictation.current?.discard()
+            host.destroy()
+            DictationPreferences.setEnabled(app, false)
+        }
+    }
 
     @Test fun `recording starts when the panel can be seen`() {
         val recorders = ArrayList<FakeRecorder>()

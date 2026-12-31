@@ -21,6 +21,7 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
+import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.InputTypeUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.prefs
@@ -36,11 +37,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Voice typing (Voice key) and the grammar check (Check key). Everything runs on the phone: audio is recorded to
- * memory, speech and text models run in the separate model process ([MlService]), and nothing is sent anywhere.
- * Recording only happens while [AssistPanelView] is on screen showing the recording state: it never starts unless
- * the panel can be seen, and it stops (the audio is dropped) as soon as the panel is hidden or detached, the keyboard
- * hides, the field changes, or the language changes.
+ * Voice typing and grammar check. Both microphone paths require a visible panel to start. Ordinarily the
+ * panel owns the recording. With history explicitly enabled, [DictationService] owns it instead and the
+ * panel is a detachable observer with a one-editor grant to insert the result.
  */
 class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -49,6 +48,9 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
     private val store get() = AssistSettings.modelStore(ime)
     private var panel: AssistPanelView? = null
     private var recorder: VoiceRecorder? = null
+    private var saved: SavedRecording? = null
+    private var heldEntry: String? = null
+    private var heldError: Int? = null
     /** Makes the recorder; replaced in tests. [onChunk] gets every block of samples as it is recorded (live text), or is null. */
     internal var recorderFactory: RecorderFactory = { onLevel, onFull, onChunk -> AudioRecorder(onLevel, onFull, onChunk) }
     /** The live dictation (Parakeet) that goes with the recording, or null (Whisper transcribes after Stop). */
@@ -153,6 +155,12 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         if (mode != Mode.NONE) close()
         val info = ime.currentInputEditorInfo
         if (info == null || InputTypeUtils.isAnyPasswordInputType(info.inputType)) return
+        if (SavedDictation.current != null) {
+            return message(R.string.assist_voice_title, ime.getString(R.string.saved_voice_busy))
+        }
+        if (SavedDictation.activeId.value != null) {
+            return message(R.string.assist_voice_title, ime.getString(R.string.saved_voice_retrying))
+        }
         val language = currentLanguage() ?: return message(R.string.assist_voice_title, unsupportedLanguageText())
         this.language = language
         val speech = speechModel() ?: return missingModel(ModelKind.SPEECH, language, R.string.assist_voice_title, R.string.assist_speech_model_missing)
@@ -163,6 +171,12 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         // never record without the recording panel on screen (it is hidden, for example, in toolbar-only mode)
         val view = panel
         if (view == null) return panelHidden()
+        if (canSave() && DictationPreferences.enabled(ime)) {
+            startListening(view, onVisible = { startSaved(view, speech, language, info) }) { result ->
+                if (result == ListeningStart.PANEL_HIDDEN) panelHidden()
+            }
+            return
+        }
         if (speech.engine == SpeechEngine.PARAKEET) return startLive(view, speech, language, recorderFactory)
         startListening(view) { started ->
             when (started) {
@@ -171,6 +185,63 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
                 ListeningStart.STARTED -> Log.d(TAG, "recording started; speech model ${speech.fileName}")
             }
         }
+    }
+
+    private fun canSave() = !SensitiveField.isSensitive(ime.currentInputEditorInfo) &&
+        !Settings.getValues().mIncognitoModeEnabled
+
+    fun onEditorStarted(info: android.view.inputmethod.EditorInfo?) {
+        if (SensitiveField.isSensitive(info)) SavedDictation.current?.stop()
+    }
+
+    internal fun startSaved(view: AssistPanelView, speech: ModelSpec, language: AssistLanguage, info: android.view.inputmethod.EditorInfo) {
+        val originalSession = session
+        val observer = object : SavedRecording.Panel {
+            override fun canStart() = session == originalSession && mode == Mode.STARTING && view === panel &&
+                ime.currentInputEditorInfo === info && view.isOnScreen() && canSave()
+
+            override fun listening() {
+                mode = Mode.LISTENING
+                watchPanel(view)
+            }
+
+            override fun level(value: Float) = view.setLevel(value)
+            override fun live(committed: String, partial: String) = view.showLiveText(committed, partial)
+
+            override fun working() {
+                stopWatchingPanel()
+                mode = Mode.TRANSCRIBING
+                if (view.isAskingToDiscard) view.retitleDiscardQuestion(R.string.assist_discard_title)
+                else view.showWorking(ime.getString(R.string.assist_transcribing))
+            }
+
+            override fun finished(text: String?, error: Int?) {
+                val id = saved?.resultId
+                saved = null
+                if (session != originalSession || ime.currentInputEditorInfo !== info || !view.isOnScreen() || !canSave()) return close()
+                if (error != null) {
+                    if (id != null && view.isAskingToDiscard) {
+                        heldEntry = id
+                        heldError = error
+                        view.retitleDiscardQuestion(R.string.assist_discard_title)
+                        return
+                    }
+                    return message(R.string.assist_voice_title, ime.getString(error))
+                }
+                if (text == null) return close()
+                if (view.isAskingToDiscard) {
+                    heldEntry = id
+                    heldText = text
+                    view.showTextReadyUnderQuestion()
+                } else {
+                    insert(text)
+                    close()
+                }
+            }
+        }
+        val request = SavedRecording(language, speech, FieldKind.acceptsLineBreaks(info.inputType), recorderFactory, observer)
+        saved = request
+        SavedDictation.begin(ime.applicationContext, request)
     }
 
     /**
@@ -248,6 +319,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         view: AssistPanelView,
         newLiveCall: (() -> LiveCall)? = null,
         factory: RecorderFactory = recorderFactory,
+        onVisible: (() -> Unit)? = null,
         onResult: (ListeningStart) -> Unit = {},
     ) {
         if (!view.canBeSeen()) return onResult(ListeningStart.PANEL_HIDDEN)
@@ -265,7 +337,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
             // about a panel that has just been made visible again: its layout must have run since (making it visible requests one)
             if (token != startToken || mode != Mode.STARTING || view.isLayoutRequested || !view.isLaidOut || !view.isOnScreen()) return false
             endPendingStart()
-            openMicrophone(view, newLiveCall, factory, shownAt, onResult)
+            if (onVisible != null) onVisible() else openMicrophone(view, newLiveCall, factory, shownAt, onResult)
             return true
         }
         if (openIfOnScreen()) return
@@ -327,7 +399,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         onResult(ListeningStart.STARTED)
     }
 
-    /** The panel is hidden, detached or being replaced: nothing may keep running behind it. */
+    /** Detach from a foreground recording, or stop the ordinary panel-bound recorder. */
     override fun onPanelUnavailable() {
         // a start that is waiting for its panel is cancelled by any real loss (hidden, detached), not by "not on screen yet"
         if (mode == Mode.STARTING || (mode != Mode.NONE && panel?.isOnScreen() != true)) close()
@@ -339,6 +411,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
 
     override fun onStop() {
         if (mode == Mode.STARTING) return close() // Stop while the panel is still coming up: nothing was recorded
+        saved?.let { return it.stop() }
         val rec = recorder ?: return
         stopWatchingPanel()
         val pcm = rec.stop()
@@ -475,24 +548,9 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         if (info == null || InputTypeUtils.isAnyPasswordInputType(info.inputType)) return close()
         val multiLine = FieldKind.acceptsLineBreaks(info.inputType)
         val maxChars = OutputSanitizer.maxCharsForClip(samples)
-        var text = OutputSanitizer.clean(text, multiLine, maxChars)
-        val cleanUp = cleanUpModel(language)
-        if (text.isNotBlank() && language.cleanUpWithS1Mini && cleanUp != null && AssistSettings.s1MiniEnabled(ime.prefs())) {
+        val raw = OutputSanitizer.clean(text, multiLine, maxChars)
+        val text = cleanTranscript(ime, client, language, raw, multiLine, maxChars) {
             if (panel?.isAskingToDiscard != true) panel?.showWorking(ime.getString(R.string.assist_cleaning))
-            try {
-                val styling = AssistSettings.styling(ime.prefs())
-                val cleaned = if (cleanUp.ownTemplate) { // an experimental custom model: its own chat template
-                    client.chat(store.file(cleanUp), cleanUp.contextTokens, S1MiniPrompt.turns(text, styling), MAX_NEW_TOKENS_CLEAN_UP, MlProtocol.PURPOSE_CLEAN_UP)
-                } else {
-                    client.generate(store.file(cleanUp), cleanUp.contextTokens, S1MiniPrompt.build(text, styling), MAX_NEW_TOKENS_CLEAN_UP, MlProtocol.PURPOSE_CLEAN_UP)
-                }
-                Log.i(TAG, "cleaned in ${cleaned.runMs} ms (load ${cleaned.loadMs} ms)")
-                text = OutputSanitizer.clean(S1MiniPrompt.parse(cleaned.text), multiLine, maxChars)
-            } catch (e: MlException) {
-                if (e.cancelled) throw e
-                if (e.modelFailedWhileLoading) store.markBroken(cleanUp)
-                Log.w(TAG, "clean-up failed, inserting the plain transcript: ${e.message}")
-            }
         }
         if (mySession != session) return
         if (text.isBlank()) return message(R.string.assist_voice_title, ime.getString(R.string.assist_no_speech))
@@ -752,11 +810,13 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
     private fun askToDiscard(after: (() -> Unit)?) {
         afterDiscard = after
         // say plainly that the microphone is still on while the question shows
-        panel?.showDiscardQuestion(if (recorder != null) R.string.assist_discard_title_listening else R.string.assist_discard_title)
+        panel?.showDiscardQuestion(if (recorder != null || saved?.isListening == true) R.string.assist_discard_title_listening else R.string.assist_discard_title)
     }
 
     override fun onDiscardDictation() {
         val after = afterDiscard
+        saved?.discard()
+        heldEntry?.let { SavedRecording.delete(ime, it) }
         close()
         after?.invoke()
     }
@@ -765,8 +825,14 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
     override fun onKeepDictation() {
         afterDiscard = null
         panel?.endDiscardQuestion()
+        heldError?.let { error ->
+            heldError = null
+            heldEntry = null
+            return message(R.string.assist_voice_title, ime.getString(error))
+        }
         heldText?.let { text ->
             heldText = null
+            if (heldEntry != null && !canSave()) return close()
             insert(text)
             return close()
         }
@@ -783,6 +849,10 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
      */
     fun askBeforeLeaving(code: Int, action: () -> Unit): Boolean {
         if (!isDictating || (code == KeyCode.VOICE_INPUT && mode == Mode.LISTENING)) return false
+        if (saved != null) {
+            close()
+            return false
+        }
         askToDiscard(action)
         return true
     }
@@ -793,7 +863,11 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
      */
     fun onBack(): Boolean {
         if (!isDictating) return false
-        if (panel?.isAskingToDiscard == true) onKeepDictation() else askToDiscard { ime.requestHideSelf(0) }
+        if (panel?.isAskingToDiscard == true) onKeepDictation()
+        else if (saved != null) {
+            close()
+            ime.requestHideSelf(0)
+        } else askToDiscard { ime.requestHideSelf(0) }
         return true
     }
 
@@ -807,6 +881,10 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
 
     /** Stops everything and shows the keyboard again. Safe to call at any time. */
     fun close() {
+        saved?.detach()
+        saved = null
+        heldEntry = null
+        heldError = null
         endWatches()
         job?.cancel()
         job = null
@@ -823,7 +901,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         panel?.hide()
     }
 
-    /** The editor, the keyboard's visibility or the language changed: nothing started before may continue. */
+    /** A changed editor, keyboard visibility or language always invalidates automatic insertion. */
     fun onSessionChanged() {
         session++
         close()
@@ -880,7 +958,6 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         internal const val START_TIMEOUT_MS = 1_000L
         private const val TAG = "ClackatooAssist"
         private const val CHUNK_CHARS = 600
-        private const val MAX_NEW_TOKENS_CLEAN_UP = 600
     }
 }
 

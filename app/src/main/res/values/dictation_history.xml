@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<!-- Saved dictations (Settings > Voice typing). English only so far: tools:ignore keeps lint from reporting every string as
+     untranslated in each of HeliBoard's languages; once there are translations, move it to the strings that lack one. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Settings > Voice typing -->
+    <string name="dictation_saved_header">Saved dictations</string>
+    <string name="dictation_save">Save dictations</string>
+    <string name="dictation_save_summary">Keeps the audio and text of your dictations on this phone until you delete them. Recording goes on when you hide the keyboard: a notification shows it and lets you stop. Nothing is saved in private fields or incognito mode.</string>
+    <string name="dictation_save_details">A dictation ends after %1$d minutes at the latest. If you hide the keyboard or leave the field before the text is ready, it is not typed: copy it from the history. Interrupted dictations are kept too. Nothing is backed up.</string>
+    <!-- shown under the switch while Android does not let Clackatoo show notifications -->
+    <string name="dictation_notifications_off">Notifications are off</string>
+    <string name="dictation_notifications_needed">Saving needs the notification that shows when Clackatoo is recording. Tap to allow notifications, then turn on Save dictations.</string>
+    <string name="dictation_notifications_blocked">Dictation cannot start without the notification that shows it is recording. Tap to allow notifications, or turn off Save dictations.</string>
+    <string name="dictation_history">Dictation history</string>
+    <string name="dictation_history_summary">Play, copy or delete what was saved</string>
+
+    <!-- the history -->
+    <string name="dictation_history_note">Kept only on this phone, until you delete them. This screen does not show in screenshots or recent apps.</string>
+    <string name="dictation_history_empty">Nothing saved yet. While Save dictations is on, what you dictate shows up here.</string>
+    <string name="dictation_in_progress">In progress</string>
+    <string name="dictation_interrupted">Interrupted. This is the text so far.</string>
+    <string name="dictation_no_text">No text. The dictation was interrupted, or no speech was heard.</string>
+    <!-- above the plain transcript, when the clean-up changed it -->
+    <string name="dictation_before_clean_up">Before clean-up</string>
+    <string name="dictation_play">Play</string>
+    <string name="dictation_play_failed">This recording could not be played.</string>
+    <string name="dictation_retry">Retry transcription</string>
+    <string name="dictation_retry_failed">Still no finished text. There may be no speech in it, or the speech model is missing or busy.</string>
+    <string name="dictation_copy">Copy text</string>
+    <string name="dictation_copy_before_clean_up">Copy text before clean-up</string>
+    <string name="dictation_copied">Text copied</string>
+    <string name="dictation_delete_title">Delete this dictation?</string>
+    <string name="dictation_delete_text">Its audio and text are deleted from this phone for good.</string>
+    <string name="dictation_delete_failed">This dictation could not be deleted. Try again.</string>
+</resources>

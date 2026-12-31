@@ -19,8 +19,8 @@ interface VoiceRecorder {
 }
 
 /**
- * Records 16 kHz mono audio into memory. Nothing is ever written to a file. Recording runs only between [start] and
- * [stop] / [cancel]; the caller (the voice panel) makes sure that is only while the panel is on screen.
+ * Records 16 kHz mono audio into memory. In the optional foreground mode [onChunk] also journals
+ * the audio. The caller owns the lifetime of the microphone.
  */
 class AudioRecorder(
     private val onLevel: (Float) -> Unit,
@@ -81,27 +81,23 @@ class AudioRecorder(
                 if (n < 0) break // error or stopped
                 continue
             }
-            var sum = 0.0
-            for (i in 0 until n) sum += temp[i].toDouble() * temp[i]
-            onLevel(levelOf(sqrt(sum / n)))
-            onChunk?.invoke(temp, n)
-            synchronized(this) {
-                if (length + n > buffer.size) {
-                    if (buffer.size >= MlProtocol.MAX_SAMPLES) {
-                        running = false
-                    } else {
-                        buffer = buffer.copyOf(minOf(buffer.size * 2, MlProtocol.MAX_SAMPLES))
-                    }
-                }
-                if (running) {
-                    val take = minOf(n, buffer.size - length)
-                    System.arraycopy(temp, 0, buffer, length, take)
-                    length += take
-                    if (length >= MlProtocol.MAX_SAMPLES) running = false
-                }
+            // Accept each block once. Whisper, live recognition and the journal get the same prefix at Stop.
+            val take = synchronized(this) {
+                if (!running) return
+                val count = minOf(n, MlProtocol.MAX_SAMPLES - length)
+                if (length + count > buffer.size) buffer = buffer.copyOf(minOf(buffer.size * 2, MlProtocol.MAX_SAMPLES))
+                System.arraycopy(temp, 0, buffer, length, count)
+                length += count
+                if (length >= MlProtocol.MAX_SAMPLES) running = false
+                count
             }
+            onChunk?.invoke(temp, take)
+            var sum = 0.0
+            for (i in 0 until take) sum += temp[i].toDouble() * temp[i]
+            onLevel(levelOf(sqrt(sum / take)))
         }
-        if (length >= MlProtocol.MAX_SAMPLES) onFull()
+        // A disconnected microphone must also finalize the captured prefix, not leave the UI listening.
+        if (running || length >= MlProtocol.MAX_SAMPLES) onFull()
     }
 
     /** Stops recording and returns the samples recorded so far. */

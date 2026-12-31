@@ -69,6 +69,7 @@ class MlClient(context: Context) {
     private val pending = HashMap<Int, Pending>()
     private var service: Messenger? = null
     private var connecting = false
+    private var bound = false
     /** A request that waits for the connection: [run] sends it; [discard] closes what it holds when it will never be sent. */
     private class Waiting(val run: () -> Unit, val discard: () -> Unit)
     private val waitingForService = ArrayList<Waiting>()
@@ -83,9 +84,9 @@ class MlClient(context: Context) {
             actions.forEach { it.run() }
         }
 
-        override fun onServiceDisconnected(name: ComponentName) = connectionLost()
-        override fun onBindingDied(name: ComponentName) = connectionLost()
-        override fun onNullBinding(name: ComponentName) = connectionLost()
+        override fun onServiceDisconnected(name: ComponentName?) = connectionLost()
+        override fun onBindingDied(name: ComponentName?) = connectionLost()
+        override fun onNullBinding(name: ComponentName?) = connectionLost()
     }
 
     suspend fun transcribe(model: File, language: String, pcm: ShortArray): MlResult {
@@ -378,8 +379,10 @@ class MlClient(context: Context) {
         waitingForService += Waiting(action, discard)
         if (!connecting) {
             connecting = true
+            bound = true
             val intent = Intent(context, MlService::class.java)
             if (!context.bindService(intent, connection, Context.BIND_AUTO_CREATE)) {
+                bound = false
                 connecting = false
                 discardWaiting()
                 failAll(MlException("Could not start the model process"))
@@ -481,6 +484,8 @@ class MlClient(context: Context) {
     private fun unbind() {
         service = null
         connecting = false
+        if (!bound) return
+        bound = false
         try {
             context.unbindService(connection)
         } catch (_: IllegalArgumentException) {

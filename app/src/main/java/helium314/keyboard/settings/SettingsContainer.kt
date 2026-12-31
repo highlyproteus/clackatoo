@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import helium314.keyboard.clackatoo.ui.createDictationSettings
 import helium314.keyboard.clackatoo.ui.createGlassSettings
 import helium314.keyboard.clackatoo.ui.createTerminalSettings
 import helium314.keyboard.latin.utils.JniUtils
@@ -67,7 +68,7 @@ class Setting(
 private fun createSettings(context: Context) = createAboutSettings(context) + createAppearanceSettings(context) +
         createCorrectionSettings(context) + createPreferencesSettings(context) + createToolbarSettings(context) +
         createLayoutSettings(context) + createAdvancedSettings(context) + createGlassSettings(context) +
-        createTerminalSettings(context) +
+        createTerminalSettings(context) + createDictationSettings(context) +
         if (JniUtils.sHaveGestureLib) createGestureTypingSettings(context) else emptyList()
 
 object SettingsWithoutKey {
@@ -89,4 +90,6 @@ object SettingsWithoutKey {
     const val BACKGROUND_IMAGE_LANDSCAPE = "background_image_landscape"
     const val CUSTOM_FONT = "custom_font"
     const val CUSTOM_EMOJI_FONT = "custom_emoji_font"
+    const val SAVE_DICTATIONS = "save_dictations"
+    const val DICTATION_HISTORY = "dictation_history"
 }

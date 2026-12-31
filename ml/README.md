@@ -20,7 +20,7 @@ in Settings > Voice typing and in [NOTICE](../NOTICE).
 ## How it fits together
 
 ```
-Voice key ──► AssistController ──► AudioRecorder (memory only, 16 kHz)
+Voice key ──► AssistController ──► AudioRecorder (16 kHz, in memory by default)
                     │                       │ stop
                     │                       ▼
                     │   MlClient ══ Binder / pipes / model fd ══► MlService (isolated process ":ml")
@@ -36,6 +36,10 @@ Check key ──► AssistController ──► read selection or field ──►
                    only if text, cursor and selection are all still unchanged
 ```
 
+- Optional dictation history starts from the visible keyboard only, with an ongoing Stop notification. Hiding
+  the keyboard leaves that recording running but disconnects the editor. The audio, available live words and
+  final text stay on this phone outside backups. Interrupted audio can be transcribed again from Voice typing.
+  Private fields and the debug WAV input never use history.
 - `ml/` is a Gradle library module. `ml/src/main/cpp/CMakeLists.txt` builds llama.cpp and whisper.cpp in one CMake
   project, so they share **one ggml** (the copy in llama.cpp; both pin ggml 0.27). On arm64 the CPU backend is built as
   one library per instruction-set level and picked at run time. The HTTP client, server, tools and examples of
