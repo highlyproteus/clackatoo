@@ -33,6 +33,8 @@ class AudioRecorder(
     @Volatile private var running = false
     private var buffer = ShortArray(0)
     private var length = 0
+    /** Dropped or handed out: a block that is still being read goes nowhere. */
+    private var closed = true
 
     val isRecording get() = running
 
@@ -65,8 +67,11 @@ class AudioRecorder(
             rec.release()
             return false
         }
-        buffer = ShortArray(MlProtocol.SAMPLE_RATE * 30) // grows up to MAX_SAMPLES
-        length = 0
+        synchronized(this) {
+            buffer = ShortArray(MlProtocol.SAMPLE_RATE * 30) // grows up to MAX_SAMPLES
+            length = 0
+            closed = false
+        }
         record = rec
         running = true
         thread = Thread({ readLoop(rec, chunk) }, "clackatoo-audio").also { it.start() }
@@ -81,9 +86,10 @@ class AudioRecorder(
                 if (n < 0) break // error or stopped
                 continue
             }
-            // Accept each block once. Whisper, live recognition and the journal get the same prefix at Stop.
+            // Accept each block once. Whisper, live recognition and the journal get the same prefix at Stop, with the block
+            // that was being read then: it may hold the end of the last word.
             val take = synchronized(this) {
-                if (!running) return
+                if (closed) return
                 val count = minOf(n, MlProtocol.MAX_SAMPLES - length)
                 if (length + count > buffer.size) buffer = buffer.copyOf(minOf(buffer.size * 2, MlProtocol.MAX_SAMPLES))
                 System.arraycopy(temp, 0, buffer, length, count)
@@ -103,13 +109,13 @@ class AudioRecorder(
     /** Stops recording and returns the samples recorded so far. */
     override fun stop(): ShortArray {
         halt()
-        return synchronized(this) { buffer.copyOf(length) }.also { clear() }
+        return synchronized(this) { buffer.copyOf(length).also { clear() } }
     }
 
     /** Stops recording and drops everything recorded. */
     override fun cancel() {
-        halt()
         clear()
+        halt()
     }
 
     private fun halt() {
@@ -124,6 +130,7 @@ class AudioRecorder(
     }
 
     private fun clear() = synchronized(this) {
+        closed = true
         buffer = ShortArray(0)
         length = 0
     }

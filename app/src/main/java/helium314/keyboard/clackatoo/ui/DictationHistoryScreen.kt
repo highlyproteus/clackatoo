@@ -148,6 +148,7 @@ fun DictationHistoryScreen(onClickBack: () -> Unit) {
             entry, withDate, active,
             playing = player.playing == entry.id,
             problem = problem?.takeIf { it.id == entry.id }?.text,
+            canPlay = activeId == null || retrying != null,
             onPlay = { playOrStop(entry.id) },
             canRetry = activeId == null && retrying == null,
             onRetry = { retry(entry) },
@@ -202,6 +203,8 @@ private fun DictationCard(
     active: Boolean,
     playing: Boolean,
     @StringRes problem: Int?,
+    /** False while a new one is being recorded: the microphone would hear this one. */
+    canPlay: Boolean,
     /** Plays it, or stops it when it is [playing]. */
     onPlay: () -> Unit,
     /** False while any dictation is in progress. */
@@ -249,7 +252,7 @@ private fun DictationCard(
             if (problem != null) Note(problem, scheme.error, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             FlowRow(Modifier.padding(horizontal = 4.dp)) { // with the buttons' own padding their labels line up with the text
                 val hasAudio = entry.samples > 0
-                TextButton(onPlay, enabled = hasAudio && !active) {
+                TextButton(onPlay, enabled = hasAudio && canPlay && !active) {
                     Text(stringResource(if (playing) R.string.assist_stop else R.string.dictation_play))
                 }
                 if (onCancelRetry != null) TextButton(onCancelRetry) { Text(stringResource(R.string.assist_cancel)) }

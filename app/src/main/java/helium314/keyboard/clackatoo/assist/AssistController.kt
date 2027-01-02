@@ -153,14 +153,14 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
             return
         }
         if (mode != Mode.NONE) close()
+        // a recording that goes on without its panel (another field or language, a rotation): this key is its Stop
+        SavedDictation.current?.takeIf { it.isListening }?.let {
+            it.stop()
+            return message(R.string.assist_voice_title, ime.getString(R.string.saved_voice_stopped))
+        }
         val info = ime.currentInputEditorInfo
         if (info == null || InputTypeUtils.isAnyPasswordInputType(info.inputType)) return
-        if (SavedDictation.current != null) {
-            return message(R.string.assist_voice_title, ime.getString(R.string.saved_voice_busy))
-        }
-        if (SavedDictation.activeId.value != null) {
-            return message(R.string.assist_voice_title, ime.getString(R.string.saved_voice_retrying))
-        }
+        savedBusy()?.let { return message(R.string.assist_voice_title, it) }
         val language = currentLanguage() ?: return message(R.string.assist_voice_title, unsupportedLanguageText())
         this.language = language
         val speech = speechModel() ?: return missingModel(ModelKind.SPEECH, language, R.string.assist_voice_title, R.string.assist_speech_model_missing)
@@ -189,6 +189,14 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
 
     private fun canSave() = !SensitiveField.isSensitive(ime.currentInputEditorInfo) &&
         !Settings.getValues().mIncognitoModeEnabled
+
+    /** What to say while a saved dictation has the model process to itself (anything else would wait behind it), or null. */
+    private fun savedBusy(): String? = when {
+        SavedDictation.current?.isListening == true -> R.string.saved_voice_busy
+        SavedDictation.current != null -> R.string.saved_voice_working
+        SavedDictation.activeId.value != null -> R.string.saved_voice_retrying
+        else -> null
+    }?.let { ime.getString(it) }
 
     fun onEditorStarted(info: android.view.inputmethod.EditorInfo?) {
         if (SensitiveField.isSensitive(info)) SavedDictation.current?.stop()
@@ -680,6 +688,7 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
         if (mode != Mode.NONE) close()
         // the same rule as for the Voice key: nothing runs behind a panel that nobody can see (toolbar-only mode)
         if (panel?.canBeSeen() != true) return panelHidden()
+        savedBusy()?.let { return message(R.string.assist_check_title, it) }
         ime.inputLogic.finishInput() // composing text is part of what is read
         val info = ime.currentInputEditorInfo
         if (SensitiveField.isSensitive(info)) return message(R.string.assist_check_title, ime.getString(R.string.assist_check_private))
@@ -836,6 +845,11 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
             insert(text)
             return close()
         }
+        // the recording ended while the question showed: the microphone is closed, so the panel must not go back to "Listening"
+        if (saved != null && mode == Mode.TRANSCRIBING) {
+            panel?.showWorking(ime.getString(R.string.assist_transcribing))
+            return
+        }
         val audio = heldAudio ?: return
         heldAudio = null
         stopWatchingPanel()
@@ -845,11 +859,12 @@ class AssistController(private val ime: LatinIME) : AssistPanelView.Listener {
     /**
      * Something the user did on the keyboard would end the dictation (a toolbar key, swiping the toolbar down): during a
      * dictation it asks first and runs [action] only after "Discard". Returns false, and does nothing, when there is no
-     * dictation to lose; the Voice key while recording is Stop and is never held back.
+     * dictation to lose; the Voice key while recording is Stop and is never held back. Hiding the keyboard (no [code])
+     * leaves a saved dictation running, which is what it is for; a key that would only take its panel away asks.
      */
     fun askBeforeLeaving(code: Int, action: () -> Unit): Boolean {
         if (!isDictating || (code == KeyCode.VOICE_INPUT && mode == Mode.LISTENING)) return false
-        if (saved != null) {
+        if (saved != null && code == KeyCode.NOT_SPECIFIED) {
             close()
             return false
         }

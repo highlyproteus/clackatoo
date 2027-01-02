@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings.Secure
 import android.widget.Toast
 import helium314.keyboard.clackatoo.models.ModelChoice
 import helium314.keyboard.latin.R
@@ -178,17 +179,24 @@ internal class SavedRecording(
                 starting = false
                 panel?.listening()
                 scope.launch {
-                    // Also bound a stalled AudioRecord.read, or notification access revoked mid-recording.
+                    // Also bound a stalled AudioRecord.read, or notification access revoked mid-recording. With another
+                    // keyboard in use nobody would tell us about a private field.
                     val deadline = android.os.SystemClock.elapsedRealtime() + MlProtocol.MAX_SAMPLES * 1000L / MlProtocol.SAMPLE_RATE
                     while (isListening) {
                         delay(500)
                         if (android.os.SystemClock.elapsedRealtime() >= deadline || !host.notificationAllowed() ||
-                            !DictationPreferences.enabled(host) || !AudioRecorderAvailability.hasPermission(host)) stop()
+                            !DictationPreferences.enabled(host) || !AudioRecorderAvailability.hasPermission(host) ||
+                            otherKeyboardChosen(host)) stop()
                     }
                 }
                 live?.let { call ->
                     scope.launch {
-                        try { call.await() } catch (_: MlException) { if (isListening) stop() }
+                        try {
+                            call.await()
+                        } catch (e: MlException) {
+                            if (e.modelFailedWhileLoading) store.markBroken(speech) // else the next dictation fails the same way
+                            if (isListening) stop()
+                        }
                     }
                 }
             } catch (e: CancellationException) {
@@ -197,6 +205,11 @@ internal class SavedRecording(
                 writer?.let { abandonEmpty(history, it) } ?: failStart()
             }
         }
+    }
+
+    private fun otherKeyboardChosen(context: Context): Boolean {
+        val chosen = Secure.getString(context.contentResolver, Secure.DEFAULT_INPUT_METHOD) ?: return false
+        return chosen.substringBefore('/') != context.packageName
     }
 
     private suspend fun abandonEmpty(history: DictationHistory, w: DictationHistory.Writer) {

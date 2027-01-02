@@ -62,8 +62,8 @@ class DictationService : Service() {
                 else -> R.string.assist_transcribing
             }))
             .setContentText(getString(R.string.saved_voice_destination))
-            .setOnlyAlertOnce(true).setOngoing(true).setSilent(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            .setOnlyAlertOnce(true).setOngoing(true)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC) // fixed texts only; a locked phone must show that it records, and Stop
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         if (listening && request != null) {
             val stop = PendingIntent.getService(this, 0, command(this, STOP, request), PendingIntent.FLAG_IMMUTABLE)
@@ -105,9 +105,10 @@ class DictationService : Service() {
 
         fun launch(context: Context, request: SavedRecording) {
             if (Build.VERSION.SDK_INT >= 26) {
-                context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                    NotificationChannel(CHANNEL, context.getString(R.string.assist_voice_title), NotificationManager.IMPORTANCE_LOW),
-                )
+                // makes no sound, but is not a "silent" one, which Android leaves out of the lock screen: Stop has to be there
+                val channel = NotificationChannel(CHANNEL, context.getString(R.string.assist_voice_title), NotificationManager.IMPORTANCE_DEFAULT)
+                channel.setSound(null, null)
+                context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
             }
             if (!notificationsAvailable(context)) return request.failStart()
             ContextCompat.startForegroundService(context, command(context, START, request))

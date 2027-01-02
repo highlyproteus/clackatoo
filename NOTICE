@@ -368,6 +368,13 @@ top of the upstream tag v4.2 (`git diff v4.2 main`). In summary:
 - 2026-12-30: Optional dictation history. Keep dictating with the keyboard
   closed, stop from a notification, and recover audio and transcripts on
   this device. Private fields keep the original in-memory behaviour.
+- 2027-01-02: Dictation history. The Voice key stops a recording that goes on
+  without its panel, toolbar keys ask before they end a saved dictation,
+  choosing another keyboard stops it, and its notification, with the Stop
+  button, also shows on the lock screen. The Check key says when a dictation
+  keeps the models busy, and a cancelled or discarded dictation stops the
+  model at once. The download page shows Clackatoo's own icon and current
+  screenshots.
 
 Upstream copyright
 ------------------

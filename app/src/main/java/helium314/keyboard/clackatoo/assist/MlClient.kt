@@ -286,10 +286,11 @@ class MlClient(context: Context) {
         entry.completion.fail(error)
     }
 
-    /** Closes the connection now (the model process exits). */
+    /** Closes the connection now (the model process exits). What still runs there is told to stop: it would otherwise finish first. */
     fun release() {
         main.removeCallbacks(unbindLater)
         discardWaiting()
+        service?.let { to -> pending.keys.forEach { send(to, Message.obtain(null, MlProtocol.MSG_CANCEL, it, 0)) } }
         failAll(MlException("stopped", cancelled = true))
         unbind()
     }

@@ -218,6 +218,18 @@ class MlClientTest {
         fun events() = android.os.ParcelFileDescriptor.AutoCloseOutputStream(live.fds.getValue(MlProtocol.KEY_EVENT_PIPE))
     }
 
+    @Test fun `release tells the model process to stop what still runs`() {
+        val service = FakeService()
+        val context = FakeContext(ApplicationProvider.getApplicationContext(), bindResult = true)
+        val client = MlClient(context)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+        val request = scope.async { client.generate(modelFile(), 2048, prompt(), 16, MlProtocol.PURPOSE_CLEAN_UP) }
+        context.connection!!.onServiceConnected(ComponentName("x", "y"), service.messenger.binder)
+        client.release()
+        runBlocking { assertFailsWith<MlException> { request.await() } }
+        assertEquals(listOf(service.requests.single().id), service.cancelled.toList())
+    }
+
     private fun frame(type: Int, payload: ByteArray = ByteArray(0), length: Int = payload.size) =
         byteArrayOf(type.toByte(), (length ushr 24).toByte(), (length ushr 16).toByte(), (length ushr 8).toByte(), length.toByte()) + payload
 

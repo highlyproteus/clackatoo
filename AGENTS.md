@@ -35,7 +35,15 @@ switches), see Style notes.
    only, text through a size-limited pipe, sanitised by `OutputSanitizer`). Model files are pinned by size and SHA-256
    in `ModelCatalog`; changing a model means changing both there and in NOTICE. Audio is only in memory, recording
    never starts without the recording panel on screen, and RECORD_AUDIO is requested on first use of the Voice key
-   only. The microphone opens only after the panel is on screen (its layout has run since it was shown, it is visible and
+   only. **Saved dictations are the one exception to "only in memory" and to "ends with the panel"**, and only after the user
+   turned on Settings > Voice typing > "Save dictations" (`DictationPreferences`, a marker file, off by default, never
+   restored from a backup) and allowed notifications. They still start only from the visible panel; from then on the
+   microphone foreground service (`DictationService`) owns the recording, its notification always shows it with Stop, and
+   `DictationHistory` keeps audio and text in the credential-protected no-backup folder until the user deletes them. Such a
+   recording ends at two minutes, with Stop (notification, panel, Voice key), when a password or private field gets the
+   focus, incognito is switched on, saving is switched off, notifications are blocked or another keyboard is chosen. Once its
+   panel is gone its text is never typed, it only goes to the history. Private and incognito fields never use it. Everything
+   else in this rule is the ordinary dictation. The microphone opens only after the panel is on screen (its layout has run since it was shown, it is visible and
    has area up the whole chain, in a shown window): the Voice key shows the panel and the start waits for it (mode STARTING, microphone closed, no live call), and a
    start that cannot show the panel within 1 s (`AssistController.START_TIMEOUT_MS`) is cancelled with the microphone still
    closed. Once recording, the recording ends on the first frame in which the panel is no longer on screen (a pre-draw

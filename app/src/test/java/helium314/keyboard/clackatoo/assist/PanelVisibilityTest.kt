@@ -10,14 +10,17 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.App
 import helium314.keyboard.latin.LatinIME
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Settings
 import org.junit.After
 import org.junit.Before
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -245,12 +248,16 @@ class PanelVisibilityTest {
 
     private fun idleFor(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(ms))
 
-    @Test fun `Back hides the keyboard but only notification Stop ends an opted in recording`() {
+    /** A saved dictation ("Save dictations" is on) that was started from the panel and is recording. */
+    private class Saved(val app: App, val ime: LatinIME, val controller: AssistController, val service: DictationService, val recorder: FakeRecorder)
+
+    private fun whileSaving(test: Saved.() -> Unit) {
         val app = ApplicationProvider.getApplicationContext<App>()
         val ime = mock(LatinIME::class.java)
         val info = EditorInfo().apply { inputType = android.text.InputType.TYPE_CLASS_TEXT }
         `when`(ime.currentInputEditorInfo).thenReturn(info)
         `when`(ime.applicationContext).thenReturn(app)
+        `when`(ime.getString(anyInt())).thenAnswer { app.getString(it.getArgument(0)) }
         shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
         assertFalse(DictationPreferences.enabled(app))
         assertTrue(DictationPreferences.setEnabled(app, true))
@@ -261,30 +268,84 @@ class PanelVisibilityTest {
         try {
             controller.startListening(panel, onVisible = { controller.startSaved(panel, speech, AssistLanguages.ENGLISH, info) })
             idle()
-            val service = host.get()
-            service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
+            host.get().onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 1)
             val deadline = System.nanoTime() + 5_000_000_000L
             while (controller.isStarting && System.nanoTime() < deadline) { idle(); Thread.yield() }
             assertTrue(controller.isListening)
-            assertTrue(controller.onBack())
-            verify(ime).requestHideSelf(0)
-            controller.onSessionChanged()
-            controller.onDestroy()
-            val recorder = recorders.single()
-            assertFalse(panel.isShowing)
-            assertEquals(0, recorder.cancelled)
-            assertEquals(0, recorder.stopped)
-            assertTrue(SavedDictation.current?.isListening == true)
-            val action = checkNotNull(shadowOf(service).lastForegroundNotification).actions.single()
-            action.actionIntent.send()
-            service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 2)
-            assertEquals(1, recorder.stopped)
-            assertFalse(SavedDictation.current?.isListening == true)
+            Saved(app, ime, controller, host.get(), recorders.single()).test()
         } finally {
             SavedDictation.current?.discard()
             host.destroy()
             DictationPreferences.setEnabled(app, false)
         }
+    }
+
+    private val savedIsListening get() = SavedDictation.current?.isListening == true
+
+    /** Every text the panel shows now. */
+    private fun shown(view: View = panel): List<String> = when {
+        view.visibility != View.VISIBLE -> emptyList()
+        view is TextView -> listOf(view.text.toString())
+        view is ViewGroup -> (0 until view.childCount).flatMap { shown(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    @Test fun `Back hides the keyboard and an opted in recording goes on until the notification's Stop`() = whileSaving {
+        assertTrue(controller.onBack())
+        verify(ime).requestHideSelf(0)
+        controller.onSessionChanged()
+        controller.onDestroy()
+        assertFalse(panel.isShowing)
+        assertEquals(0, recorder.cancelled)
+        assertEquals(0, recorder.stopped)
+        assertTrue(savedIsListening)
+        val action = checkNotNull(shadowOf(service).lastForegroundNotification).actions.single()
+        action.actionIntent.send()
+        service.onStartCommand(checkNotNull(shadowOf(app).nextStartedService), 0, 2)
+        assertEquals(1, recorder.stopped)
+        assertFalse(savedIsListening)
+    }
+
+    @Test fun `the Voice key stops a saved dictation that goes on without its panel`() = whileSaving {
+        controller.onSessionChanged() // another field
+        assertFalse(panel.isShowing)
+        assertTrue(savedIsListening)
+        controller.onVoiceKey()
+        assertEquals(1, recorder.stopped)
+        assertFalse(savedIsListening)
+        assertTrue(app.getString(R.string.saved_voice_stopped) in shown())
+        controller.onVoiceKey() // its text is still on the way
+        assertEquals(1, recorder.stopped)
+        assertTrue(app.getString(R.string.saved_voice_working) in shown())
+    }
+
+    @Test fun `the Check key does not wait behind a saved dictation`() = whileSaving {
+        controller.onSessionChanged()
+        controller.onCheckKey()
+        assertTrue(app.getString(R.string.saved_voice_busy) in shown())
+        assertTrue(savedIsListening)
+    }
+
+    @Test fun `a toolbar key asks before it takes the panel of a saved dictation away, hiding the keyboard does not`() = whileSaving {
+        var ran = 0
+        assertTrue(controller.askBeforeLeaving(KeyCode.CLIPBOARD) { ran++ })
+        assertTrue(panel.isAskingToDiscard)
+        controller.onKeepDictation()
+        assertTrue(controller.isListening)
+        assertTrue(app.getString(R.string.assist_listening) in shown())
+        assertFalse(controller.askBeforeLeaving(KeyCode.NOT_SPECIFIED) { ran++ }) // the toolbar was swiped down
+        assertFalse(panel.isShowing)
+        assertTrue(savedIsListening)
+        assertEquals(0, ran)
+    }
+
+    @Test fun `Keep does not show Listening again when the saved dictation has ended meanwhile`() = whileSaving {
+        controller.onCancel()
+        assertTrue(panel.isAskingToDiscard)
+        checkNotNull(SavedDictation.current).stop() // its limit, or Stop in the notification
+        controller.onKeepDictation()
+        assertTrue(app.getString(R.string.assist_transcribing) in shown())
+        assertFalse(app.getString(R.string.assist_listening) in shown())
     }
 
     @Test fun `recording starts when the panel can be seen`() {

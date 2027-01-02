@@ -341,6 +341,7 @@ class AssistPanelView(context: Context) : FrameLayout(context) {
     fun showTextReadyUnderQuestion() {
         if (covered == null) return
         progress.visibility = GONE
+        listeningBox.visibility = GONE // a saved dictation that was still recording when the question came up
         message.text = context.getString(R.string.assist_discard_text_ready)
         message.visibility = VISIBLE
     }

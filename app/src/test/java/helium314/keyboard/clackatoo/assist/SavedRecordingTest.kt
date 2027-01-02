@@ -6,6 +6,7 @@ import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
 import android.os.Looper
+import android.provider.Settings.Secure
 import android.view.inputmethod.EditorInfo
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.latin.LatinIME
@@ -16,6 +17,7 @@ import org.mockito.Mockito.mock
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import java.time.Duration
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -149,6 +151,22 @@ class SavedRecordingTest {
         await { SavedDictation.current == null }
         assertEquals(2, DictationHistory(app).entries().single().samples)
         assertEquals(0, deliveries)
+    }
+
+    @Test fun `choosing another keyboard closes the microphone and keeps the audio`() {
+        fun choose(id: String) = Secure.putString(app.contentResolver, Secure.DEFAULT_INPUT_METHOD, id)
+        fun pass(seconds: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(seconds))
+        choose("${app.packageName}/.LatinIME")
+        launch()
+        feed(shortArrayOf(1, 2), 2)
+        request.detach()
+        pass(2)
+        assertTrue(request.isListening)
+        choose("another.keyboard/.Ime")
+        pass(1)
+        assertFalse(request.isListening)
+        await { SavedDictation.current == null }
+        assertEquals(2, DictationHistory(app).entries().single().samples)
     }
 
     @Test fun `turning off save dictations stops an active recording synchronously`() {
